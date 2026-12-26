@@ -1,0 +1,26 @@
+{
+  "name": "tennis-event-manager",
+  "version": "1.0.0",
+  "description": "Local-first tennis tournament operations: match tracking, dynamic accommodation and desktop delivery.",
+  "private": true,
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node scripts/check-sync.js && node tests/run-tests.js",
+    "test:core": "node tests/e2e.test.js",
+    "test:ui": "node tests/ui.test.js",
+    "check:sync": "node scripts/check-sync.js",
+    "sync:desktop": "node scripts/sync-desktop.js",
+    "desktop:start": "npm --prefix desktop start",
+    "desktop:dist": "npm --prefix desktop run dist"
+  },
+  "keywords": [
+    "tennis",
+    "tournament-management",
+    "accommodation",
+    "electron",
+    "local-first"
+  ]
+}

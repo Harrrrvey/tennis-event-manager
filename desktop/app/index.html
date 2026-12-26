@@ -1,0 +1,2988 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>网球赛事住宿动态拼房管理系统</title>
+<!-- 表格解析库（SheetJS）：优先加载同目录下的本地文件，内网/断网环境同样可用；
+     若本地文件不存在（例如单文件拷贝到别处），自动回退到 CDN。 -->
+<script src="xlsx.full.min.js"></script>
+<script>if(typeof XLSX==='undefined'){document.write('<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"><\/script>');}</script>
+<style>
+:root{
+  --bg:#f5f6f8; --surface:#ffffff; --border:#e5e7eb; --border2:#d1d5db;
+  --text:#1f2329; --muted:#6b7280; --hint:#9ca3af;
+  --blue:#185FA5; --blue-bg:#E6F1FB; --teal:#0F6E56; --teal-bg:#E1F5EE;
+  --red:#A32D2D; --red-bg:#FCEBEB; --amber:#854F0B; --amber-bg:#FAEEDA;
+  --purple:#534AB7; --purple-bg:#EEEDFE; --gray-bg:#F1EFE8;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.6}
+header{background:var(--surface);border-bottom:1px solid var(--border);padding:12px 24px;position:sticky;top:0;z-index:10}
+.header-inner{max-width:1560px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+h1{font-size:18px;font-weight:600}
+.subtitle{color:var(--muted);font-size:12px}
+.nav{display:flex;gap:6px;background:var(--gray-bg);border-radius:10px;padding:4px}
+.nav-btn{border:none;background:transparent;padding:7px 18px;border-radius:8px;font-size:14px;cursor:pointer;color:var(--muted);font-weight:500}
+.nav-btn.active{background:var(--surface);color:var(--blue);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+
+.toolbar{max-width:1560px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.toolbar .group{display:flex;align-items:center;gap:8px}
+.toolbar label{color:var(--muted);font-size:13px;white-space:nowrap}
+select,input[type=text],input[type=number],input[type=file]{border:1px solid var(--border2);border-radius:8px;padding:6px 10px;font-size:13px;background:var(--surface);color:var(--text);outline:none}
+select:focus,input:focus{border-color:var(--blue)}
+.btn{border:1px solid var(--border2);border-radius:8px;padding:7px 14px;font-size:13px;background:var(--surface);color:var(--text);cursor:pointer;transition:.15s;white-space:nowrap}
+.btn:hover{border-color:var(--blue);color:var(--blue)}
+.btn-primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn-primary:hover{background:#0C447C;color:#fff}
+.btn-sm{padding:3px 9px;font-size:12px}
+
+.date-tabs{max-width:1560px;margin:0 auto;padding:0 24px 8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.date-tab{border:1px solid var(--border2);border-radius:999px;padding:6px 16px;font-size:13px;cursor:pointer;background:var(--surface);color:var(--muted);transition:.15s}
+.date-tab:hover{border-color:var(--blue);color:var(--blue)}
+.date-tab.active{background:var(--blue);border-color:var(--blue);color:#fff}
+.date-tab.match-done{border-color:var(--teal);color:var(--teal)}
+.date-tab.match-done.active{color:#fff}
+.date-tab.pending{border-style:dashed;color:var(--hint)}
+
+.stats{max-width:1560px;margin:0 auto;padding:8px 24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.stat{background:var(--surface);border-radius:12px;padding:12px 16px}
+.stat .lbl{color:var(--muted);font-size:12px}
+.stat .val{font-size:22px;font-weight:600;margin-top:2px}
+.stat .val.small{font-size:18px}
+
+.main{max-width:1560px;margin:0 auto;padding:12px 24px 40px;display:flex;gap:20px;align-items:flex-start}
+.rooms-panel{flex:1;min-width:0}
+.rooms-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.room{border:1px solid var(--border);border-radius:12px;background:var(--surface);padding:10px 12px;position:relative;transition:.15s}
+.room:hover{box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.room.locked{border-color:#BA7517;background:var(--amber-bg)}
+.room.renew{border-color:#BA7517}
+.room.single{border-color:#5DCAA5}
+.room.drop-over{border-color:var(--blue);background:var(--blue-bg);box-shadow:0 0 0 2px var(--blue)}
+.room.drop-bad{border-color:var(--red);background:var(--red-bg);box-shadow:0 0 0 2px var(--red)}
+.room-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.room-no{font-weight:600;font-size:14px;padding:1px 6px;border-radius:6px;border:1px dashed transparent;cursor:text;outline:none;min-width:24px}
+.room-no:hover{border-color:var(--border2);background:var(--surface)}
+.room-no:focus{border-color:var(--blue);background:var(--surface);box-shadow:0 0 0 2px var(--blue-bg)}
+.room-status{font-size:11px;padding:2px 8px;border-radius:999px;font-weight:500}
+.st-normal{background:var(--teal-bg);color:var(--teal)}
+.st-locked{background:var(--amber-bg);color:var(--amber)}
+.st-renew{background:var(--amber-bg);color:var(--amber)}
+.st-single{background:var(--red-bg);color:var(--red)}
+.player{display:flex;align-items:center;gap:8px;padding:6px 8px;border-top:1px solid var(--border);cursor:grab;border-radius:8px;transition:.15s}
+.player:first-of-type{border-top:none}
+.player:hover{background:var(--gray-bg)}
+.player.dragging{opacity:.35}
+.player.drop-target{background:var(--blue-bg);box-shadow:inset 0 0 0 2px var(--blue)}
+.player.drop-bad{background:var(--red-bg);box-shadow:inset 0 0 0 2px var(--red)}
+.player.no-drag{cursor:default}
+.avatar{width:32px;height:32px;border-radius:50%;background:var(--blue-bg);color:var(--blue);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:13px;flex-shrink:0}
+.avatar.f{background:var(--purple-bg);color:var(--purple)}
+.p-info{flex:1;min-width:0}
+.p-name{font-weight:500;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p-meta{font-size:11px;color:var(--muted)}
+.p-tag{font-size:10px;padding:1px 6px;border-radius:4px;margin-left:4px}
+.tag-special{background:var(--red-bg);color:var(--red)}
+.tag-parent{background:var(--amber-bg);color:var(--amber)}
+.tag-doubles{background:var(--blue-bg);color:var(--blue)}
+.tag-consol{background:var(--teal-bg);color:var(--teal)}
+.tag-elim{background:var(--gray-bg);color:var(--muted)}
+.empty-slot{border:1px dashed var(--border2);border-radius:8px;padding:10px;text-align:center;color:var(--hint);font-size:12px;min-height:44px;display:flex;align-items:center;justify-content:center}
+.empty-slot.drop-over{border-color:var(--blue);color:var(--blue);background:var(--blue-bg)}
+.pending-box{background:var(--surface);border:1px dashed var(--border2);border-radius:12px;padding:40px 20px;text-align:center;color:var(--muted)}
+.lock-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--amber-bg);border:1px solid #BA7517;border-radius:10px;padding:8px 14px;margin-bottom:12px;font-size:12.5px;color:var(--amber);flex-wrap:wrap}
+.pending-box h3{font-size:15px;font-weight:600;color:var(--text);margin-bottom:8px}
+.pending-box .hint{margin:10px 0}
+
+/* 右侧栏：始终粘在视口内，内容超出时自身滚动（否则栏位比视口高时只能滚到页面底部才看得到）
+   注意：块级滚动容器不能作为 sticky 的祖先，故 overflow 放在 sticky 元素自身上 */
+.sidebar{width:290px;flex-shrink:0;position:sticky;top:80px;align-self:flex-start;
+  max-height:calc(100vh - 96px);overflow-y:auto;overscroll-behavior:contain;padding-right:4px}
+.sidebar::-webkit-scrollbar{width:8px}
+.sidebar::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px}
+.sidebar::-webkit-scrollbar-track{background:transparent}
+.side-card{background:var(--surface);border-radius:12px;border:1px solid var(--border);padding:14px 16px;margin-bottom:12px}
+.side-card h3{font-size:13px;font-weight:600;margin-bottom:10px}
+.fee-row{display:flex;justify-content:space-between;padding:5px 0;font-size:13px;border-bottom:1px dashed var(--border)}
+.fee-row:last-child{border-bottom:none}
+.fee-row.total{font-weight:600;font-size:14px;border-top:1px solid var(--border);margin-top:4px;padding-top:8px}
+.fee-amount{font-variant-numeric:tabular-nums}
+.unpaired-item{display:flex;justify-content:space-between;align-items:center;padding:5px 0;font-size:12px;border-bottom:1px dashed var(--border)}
+.unpaired-item:last-child{border-bottom:none}
+.muted{color:var(--muted)}
+.hint{color:var(--hint);font-size:12px}
+
+.modal-mask{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:center;justify-content:center;z-index:100}
+.modal-mask.show{display:flex}
+.modal{background:var(--surface);border-radius:16px;padding:20px 24px;width:560px;max-width:94vw;max-height:88vh;overflow:auto}
+.modal h3{font-size:15px;font-weight:600;margin-bottom:14px}
+.modal .field{margin-bottom:12px}
+.modal label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.mark-row{display:flex;align-items:center;gap:10px;padding:7px 4px;border-bottom:1px solid var(--border);font-size:13px}
+.mark-row:last-child{border-bottom:none}
+.mark-row .who{width:168px;flex-shrink:0;display:flex;flex-direction:column;min-width:0}
+.mark-row .who .nm{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mark-row .who .mt{font-size:11px;color:var(--muted)}
+.mark-row .opts{display:flex;align-items:center;gap:12px;flex:1;flex-wrap:wrap}
+.mark-opt{display:flex;align-items:center;gap:3px;font-size:12px;color:var(--muted);white-space:nowrap;cursor:pointer}
+.mark-opt input{width:15px;height:15px;cursor:pointer}
+.mark-row select{padding:2px 6px;font-size:12px}
+.mark-row.dirty{background:var(--blue-bg);box-shadow:inset 3px 0 0 var(--blue)}
+.mark-row.solved{background:var(--teal-bg);box-shadow:inset 3px 0 0 var(--teal)}
+.mark-row.solved .dbl-issue{color:var(--muted)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.dbl-issue{font-size:11.5px;color:var(--red)}
+.dbl-team{font-size:11px;color:var(--muted);background:var(--gray-bg);border-radius:6px;padding:2px 6px}
+.dbl-staged{font-size:11px;color:var(--blue)}
+.dbl-pick{display:flex;gap:6px;align-items:center;width:100%}
+.combo{position:relative}
+.combo input{width:100%}
+.combo-list{position:absolute;left:0;right:0;top:100%;background:var(--surface);border:1px solid var(--border2);border-radius:8px;max-height:190px;overflow:auto;z-index:20;display:none;box-shadow:0 4px 14px rgba(0,0,0,.12)}
+.combo-list.show{display:block}
+.combo-item{padding:6px 10px;font-size:13px;cursor:pointer}
+.combo-item:hover{background:var(--blue-bg);color:var(--blue)}
+.combo-item.sel{background:var(--teal-bg);color:var(--teal);font-weight:500}
+.score-err{color:var(--red);font-size:12px;margin-top:6px;min-height:18px}
+.rule-box{background:var(--gray-bg);border-radius:8px;padding:8px 10px;font-size:11.5px;color:var(--muted);line-height:1.7;margin-top:8px}
+
+.bracket-wrap{max-width:1560px;margin:0 auto;padding:12px 24px 40px}
+.bracket-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.bracket-tab{border:1px solid var(--border2);border-radius:8px;padding:7px 18px;font-size:13px;cursor:pointer;background:var(--surface);color:var(--muted)}
+.bracket-tab:hover{border-color:var(--blue);color:var(--blue)}
+.bracket-tab.active{background:var(--blue);border-color:var(--blue);color:#fff}
+.bracket-tab.active.sub{background:var(--teal);border-color:var(--teal)}
+.bracket-tabs.sub-tabs{margin-bottom:14px}
+.bracket-meta{display:flex;gap:16px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+.bracket-meta .info{font-size:12px;color:var(--muted)}
+.bracket{display:flex;overflow:auto;padding:10px 8px 24px;background:var(--surface);border:1px solid var(--border);border-radius:12px;align-items:flex-start}
+.bround{flex:0 0 198px;width:198px;position:relative}
+.bround-title{font-size:12px;font-weight:500;color:var(--text);text-align:center;padding:0 0 6px;height:26px;border-bottom:2px solid var(--blue);margin-bottom:6px;position:sticky;top:0;background:var(--surface);z-index:2}
+.bslot{display:flex;align-items:center;position:relative}
+.bmatch{position:relative;width:170px;border:1px solid var(--border);border-radius:8px;background:var(--surface);transition:.15s;cursor:pointer;z-index:1}
+.bmatch:hover{border-color:var(--blue);box-shadow:0 1px 5px rgba(24,95,165,.15)}
+.bmatch.done{border-color:var(--border2)}
+.bmatch.has-next::after{content:'';position:absolute;right:-14px;top:50%;width:14px;height:1px;background:var(--border2)}
+.bmatch.has-prev::before{content:'';position:absolute;left:-14px;top:50%;width:14px;height:1px;background:var(--border2)}
+.bslot.even::before{content:'';position:absolute;right:-14px;top:50%;width:1px;height:100%;background:var(--border2)}
+.bslot.last-round.even::before{display:none}
+.bp{display:flex;align-items:center;gap:6px;padding:5px 8px;font-size:12.5px;line-height:1.45;border-bottom:1px solid var(--border);position:relative;min-height:26px}
+.bp:last-child{border-bottom:none}
+.bp.win{background:var(--teal-bg);font-weight:600}
+.bp.bye{color:var(--hint);font-style:italic}
+.bp .seed{font-size:10px;color:var(--muted);min-width:18px}
+.bp .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bp .games{display:flex;gap:0;font-variant-numeric:tabular-nums;font-size:12px;flex:0 0 auto}
+.bp .games span{width:18px;text-align:center}
+.bp .games span.win-set{font-weight:600;color:var(--teal)}
+.bp .games span.tb{width:auto;font-size:9px;color:var(--muted);vertical-align:super;margin-left:1px}
+/* 固定宽度：保证同一场两行比分垂直对齐（胜方打勾不再挤位） */
+.bp .tick{flex:0 0 13px;width:13px;text-align:center;color:var(--teal);font-weight:600;font-size:12px}
+/* 首轮「编辑对阵」按钮移到卡片上边框，避免占用行内空间导致比分错位 */
+.bedit{position:absolute;right:4px;top:-10px;font-size:10.5px;line-height:1;color:var(--hint);cursor:pointer;background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:2px 5px;z-index:3}
+.bedit:hover{color:var(--blue);border-color:var(--blue)}
+.legend{display:flex;gap:16px;font-size:11px;color:var(--muted);margin-top:10px;flex-wrap:wrap}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px}
+
+/* ---------- 身份证后四位掩码 ---------- */
+.id-tail{cursor:pointer;letter-spacing:1px;border-bottom:1px dashed var(--border2)}
+.id-tail:hover{color:var(--blue)}
+.tag-ask{background:var(--purple-bg);color:var(--purple)}
+.tag-warn{background:var(--red-bg);color:var(--red)}
+
+/* ---------- 球员标记浮层（点击球员名框弹出） ---------- */
+.popover{position:fixed;z-index:210;width:312px;max-height:calc(100vh - 16px);overflow-y:auto;overscroll-behavior:contain;background:var(--surface);border:1px solid var(--border2);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:13px 14px}
+.pop-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.pop-name{font-weight:600;font-size:14.5px}
+.pop-sub{font-size:11.5px;color:var(--muted);margin-top:2px}
+.pop-close{cursor:pointer;color:var(--hint);font-size:16px;line-height:1;padding:0 3px}
+.pop-close:hover{color:var(--red)}
+.pop-sec{margin-top:10px;border-top:1px solid var(--border);padding-top:9px}
+.pop-sec>.lbl{font-size:11px;color:var(--hint);margin-bottom:5px;letter-spacing:.5px}
+.pop-line{font-size:12px;margin-bottom:4px;display:flex;justify-content:space-between;gap:10px}
+.pop-line b{font-weight:500;text-align:right}
+.pop-opt{display:flex;align-items:center;gap:6px;font-size:12.5px;margin:6px 0;cursor:pointer}
+.pop-opt input{width:15px;height:15px;cursor:pointer}
+.pop-opt select{padding:2px 6px;font-size:12px;flex:1;min-width:0}
+.pop-opt.off{opacity:.45;cursor:not-allowed}
+.pop-opt.off input,.pop-opt.off select{cursor:not-allowed}
+.pop-hint{font-size:11px;color:var(--hint);margin-top:3px;line-height:1.5}
+
+/* ---------- 侧栏：已淘汰球员 ---------- */
+.elim-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px dashed var(--border);cursor:pointer}
+.elim-item:last-child{border-bottom:none}
+.elim-item:hover .e-name{color:var(--blue)}
+.e-name{font-size:12.5px;font-weight:500}
+.e-meta{font-size:11px;color:var(--muted)}
+
+/* ---------- 比分弹窗：表头与输入列严格对齐 ---------- */
+.sc-head{display:grid;grid-template-columns:50px 64px 14px 64px 1fr;gap:6px;align-items:end;margin-bottom:5px}
+.sc-head .th{font-size:12px;font-weight:500;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc-head .th.l{text-align:left;font-weight:400;color:var(--muted);font-size:11px}
+.sc-row{display:grid;grid-template-columns:50px 64px 14px 64px 1fr;gap:6px;align-items:center;margin-bottom:8px}
+.sc-row .lab{font-size:12px;color:var(--muted)}
+.sc-row .col{display:flex;justify-content:center;color:var(--muted)}
+.sc-row input{width:100%;text-align:center;padding:5px 2px}
+.sc-tb{display:flex;align-items:center;gap:4px;justify-content:flex-start}
+.sc-tb input{width:44px;padding:3px 2px}
+.sc-tb .lb{font-size:11px;color:var(--hint);white-space:nowrap}
+.sc-tb.hide{visibility:hidden}
+.mark-opt.off{opacity:.45;cursor:not-allowed}
+.mark-opt.off input{cursor:not-allowed}
+
+@media print{
+  header,.toolbar,.date-tabs,.sidebar,.nav,.no-print,.popover{display:none!important}
+  body{background:#fff}
+  .main{padding:0;display:block}
+  .rooms-grid{grid-template-columns:repeat(2,1fr);gap:8px}
+  .room{break-inside:avoid;box-shadow:none}
+  .stats{grid-template-columns:repeat(3,1fr)}
+  .room-no{border:none!important;background:transparent!important}
+  .print-header{display:block!important}
+  .bracket{overflow:visible}
+}
+.print-header{display:none;margin-bottom:14px}
+.print-header h2{font-size:18px;font-weight:600;text-align:center}
+.print-header .sub{text-align:center;color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <div class="header-inner">
+    <div>
+      <h1>网球赛事住宿动态拼房管理系统</h1>
+      <div class="subtitle">2026 中国小网球城市之星挑战赛全国年度总决赛（CTS2000/CTJ-A1000） · 10月2日—7日 <span id="saveHint" style="color:var(--teal)"></span></div>
+    </div>
+    <div class="nav">
+      <button class="nav-btn active" id="navHousing" onclick="switchView('housing')">住宿分配</button>
+      <button class="nav-btn" id="navBracket" onclick="switchView('bracket')">比赛赛程</button>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn" onclick="document.getElementById('importFile').click()">导入名单(.xls)</button>
+      <button class="btn" onclick="openMarkModal()">选手标记</button>
+      <button class="btn" id="genderBtn" onclick="(async()=>openGenderModal())()" style="display:none;border-color:#534AB7;color:#534AB7" title="导入的名单中有选手性别为空，点击补全">补全性别</button>
+      <button class="btn" id="doublesBtn" onclick="openDoublesModal()" style="display:none;border-color:#A32D2D;color:#A32D2D" title="有球员的双打搭档存在问题，点击处理">双打待处理</button>
+      <button class="btn" onclick="printAssign()" id="printBtn">打印分配表</button>
+      <button class="btn" onclick="(async()=>exportCSV())()">导出CSV</button>
+      <button class="btn" onclick="(async()=>exportProgress())()" title="导出完整进度备份（含名单/赛程/分房）为 JSON">备份进度</button>
+      <button class="btn" onclick="document.getElementById('importProgressFile').click()" title="从 JSON 备份恢复进度">恢复进度</button>
+      <button class="btn" onclick="(async()=>resetAllData())().catch(()=>{})" title="清空本地记录（需重新导入名单）">清空数据</button>
+      <input type="file" id="importFile" accept=".xls,.xlsx" style="display:none" onchange="handleImport(event)">
+      <input type="file" id="importProgressFile" accept=".json" style="display:none" onchange="importProgress(event)">
+    </div>
+  </div>
+</header>
+
+<!-- 住宿分配 -->
+<div id="viewHousing">
+  <div class="toolbar">
+    <div class="group">
+      <label>组别</label>
+      <select id="filterGroup" onchange="render()">
+        <option value="">全部</option>
+        <option>U10-男</option><option>U10-女</option><option>U12-男</option><option>U12-女</option>
+      </select>
+    </div>
+    <div class="group">
+      <label>搜索</label>
+      <input type="text" id="searchBox" placeholder="姓名 / 身份证号 / 房间号" oninput="render()">
+    </div>
+    <div class="group">
+      <label>仅看</label>
+      <select id="filterStatus" onchange="render()">
+        <option value="">全部状态</option>
+        <option value="locked">家长单间</option>
+        <option value="paid">付费续住</option>
+        <option value="single">落单/空房</option>
+      </select>
+    </div>
+    <div style="margin-left:auto" class="group">
+      <span class="hint">拖拽球员可调房；拖到球员身上可同房或换房，完成后会询问是否锁定室友</span>
+      <button class="btn" onclick="addRoom()">添加房间</button>
+      <button class="btn" onclick="(async()=>autoAssignToday())().catch(()=>{})">重跑今日拼房</button>
+    </div>
+  </div>
+  <div class="date-tabs" id="dateTabs"></div>
+  <div class="stats" id="statsBar"></div>
+  <div class="print-header">
+    <h2>每日住宿分配表</h2>
+    <div class="sub" id="printSub"></div>
+  </div>
+  <div class="main">
+    <div class="rooms-panel">
+      <div id="roomsArea"><div class="rooms-grid" id="roomsGrid"></div></div>
+    </div>
+    <div class="sidebar">
+      <div class="side-card">
+        <h3>费用统计（截至当前日）</h3>
+        <div id="feeSummary"></div>
+      </div>
+      <div class="side-card">
+        <h3>待拼房 / 落单球员</h3>
+        <div id="unpairedList"></div>
+      </div>
+      <div class="side-card">
+        <h3>已淘汰球员 <span class="muted" id="elimCount" style="font-weight:400"></span></h3>
+        <div id="elimList"></div>
+      </div>
+      <div class="side-card">
+        <h3>安慰赛资格 <span class="muted" id="consolCount" style="font-weight:400"></span></h3>
+        <div id="consolList"></div>
+      </div>
+      <div class="side-card" style="background:var(--gray-bg)">
+        <h3>规则说明</h3>
+        <div class="hint" style="line-height:1.8">
+          住房资格：单打或双打任一未淘汰<br>
+          家长单间：600元/间/天（淘汰后自动取消）<br>
+          失去资格后留宿：800元/间/天，<b>单人单间不再拼房</b><br>
+          <b>锁定室友</b>：两人固定同房，任一方淘汰自动解锁<br>
+          同组别同性别自动拼房<br>
+          <b>安慰赛：仅单打第一轮失利者可报名</b>（第一轮打完即产生资格）
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 比赛赛程 -->
+<div id="viewBracket" style="display:none">
+  <div class="bracket-wrap">
+    <div class="bracket-tabs" id="kindTabs"></div>
+    <div class="bracket-tabs sub-tabs" id="groupTabs"></div>
+    <div class="bracket-meta" id="bracketMeta"></div>
+    <div class="bracket" id="bracketArea"></div>
+    <div class="legend">
+      <span><i style="background:var(--teal-bg);border:1px solid var(--teal)"></i>胜方</span>
+      <span><i style="background:var(--surface);border:1px solid var(--border)"></i>待赛</span>
+      <span><i style="background:var(--amber-bg);border:1px solid var(--amber)"></i>轮空</span>
+      <span>点击场次录入比分；点击首轮右上角 ✎ 录入线下抽签对阵</span>
+    </div>
+  </div>
+</div>
+
+<!-- 比分弹窗 -->
+<div class="modal-mask" id="scoreModal">
+  <div class="modal" style="width:470px">
+    <h3 id="scoreTitle">录入比分</h3>
+    <div id="scoreBody"></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="clearScore()">清除结果</button>
+      <button class="btn" onclick="closeScore()">取消</button>
+      <button class="btn btn-primary" onclick="(async()=>saveScore())().catch(()=>{})">保存比分</button>
+    </div>
+  </div>
+</div>
+
+<!-- 首轮对阵录入弹窗 -->
+<div class="modal-mask" id="drawModal">
+  <div class="modal" style="width:440px">
+    <h3 id="drawTitle">录入首轮对阵</h3>
+    <div id="drawBody"></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeDraw()">取消</button>
+      <button class="btn btn-primary" onclick="(async()=>saveDraw())().catch(()=>{})">保存对阵</button>
+    </div>
+  </div>
+</div>
+
+<!-- 选手标记弹窗 -->
+<div class="modal-mask" id="markModal">
+  <div class="modal" style="width:760px">
+    <h3>选手标记管理</h3>
+    <div class="field">
+      <input type="text" id="markSearch" placeholder="搜索姓名" oninput="renderMarkList()" style="width:100%">
+    </div>
+    <div class="hint" style="margin-bottom:8px">
+      家长单间=锁定独立房间（600元/间·天，淘汰后自动取消）；双打=报名双打并选择搭档；<b>安慰赛=仅「单打第一轮失利」者可报名</b>（不影响住房资格）；付费续住=单打双打均淘汰后仍留宿（800元/间·天，单人单间）。<br>
+      提示：也可以直接点击看板上的球员名框进行标记。
+    </div>
+    <div id="markList" style="max-height:56vh;overflow:auto"></div>
+    <div class="modal-actions">
+      <button class="btn btn-primary" onclick="openAddModal()">添加选手</button>
+      <button class="btn" onclick="closeMarkModal()">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- 双打搭档待处理 -->
+<div class="modal-mask" id="doublesModal">
+  <div class="modal" style="width:780px">
+    <h3>双打搭档待处理 <span class="muted" id="doublesCount" style="font-weight:400"></span></h3>
+    <div class="hint" style="margin-bottom:10px">
+      以下球员的双打搭档需要确认（多来自导入表格的数据问题）。请为每人<b>选择搭档后点「确定」</b>应用，
+      或点「取消双打」让其不参加双打；也可以先改多人，再点底部「全部确定」。暂不处理直接关闭即可，他们将以「待定」队伍参赛。
+    </div>
+    <div id="doublesList" style="max-height:56vh;overflow:auto"></div>
+    <div class="modal-actions">
+      <button class="btn btn-primary" id="doublesApplyAll" onclick="(async()=>applyAllDoubles())().catch(()=>{})">全部确定</button>
+      <button class="btn" onclick="closeDoublesModal()">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- 添加选手 -->
+<div class="modal-mask" id="addModal">
+  <div class="modal" style="width:470px">
+    <h3>添加选手</h3>
+    <div class="field"><label>姓名 *</label><input type="text" id="add_name" style="width:100%" placeholder="必填"></div>
+    <div class="field"><label>性别 *</label>
+      <select id="add_gender" style="width:100%"><option value="男">男</option><option value="女">女</option></select></div>
+    <div class="field"><label>参赛项目（单打）*</label><select id="add_project" style="width:100%"></select></div>
+    <div class="field"><label>身份证号（可选，用于区分重名）</label><input type="text" id="add_id" style="width:100%"></div>
+    <div class="field"><label>电话（可选）</label><input type="text" id="add_phone" style="width:100%"></div>
+    <div class="hint" id="add_err" style="color:var(--red);min-height:18px"></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeAddModal()">取消</button>
+      <button class="btn btn-primary" onclick="(async()=>saveNewPlayer())()">添加</button>
+    </div>
+  </div>
+</div>
+
+<!-- 性别补全弹窗（导入时性别为空） -->
+<div class="modal-mask" id="genderModal">
+  <div class="modal" style="width:540px">
+    <h3>补全选手性别</h3>
+    <div class="hint" style="margin-bottom:10px">
+      导入的名单中以下选手「性别」列为空。住宿分组依赖性别（同组别同性别拼房），请为其选择。
+    </div>
+    <div id="genderList" style="max-height:52vh;overflow:auto"></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeGenderModal()">稍后处理</button>
+      <button class="btn btn-primary" id="genderSaveBtn" onclick="(async()=>saveGenders())().catch(()=>{})">确认</button>
+    </div>
+  </div>
+</div>
+
+<!-- 球员标记浮层（点击球员名框弹出） -->
+<div class="popover" id="playerPop" style="display:none" onclick="event.stopPropagation()"></div>
+
+<script>
+// ==================== 常量与状态 ====================
+const DATES = ['10-02','10-03','10-04','10-05','10-06','10-07'];
+const GROUP_KEYS = ['U10-男','U10-女','U12-男','U12-女'];
+const KINDS = ['singles','doubles','consol'];
+const KIND_NAMES = { singles:'单打', doubles:'双打', consol:'安慰赛' };
+const BASE_READY_DAYS = ['10-02','10-03']; // 报到日与比赛首日先计算，之后按赛程更新生成
+
+let players = [];
+let rooms = [];                 // [{id, label}]
+let assignments = {};           // {date: {roomId:[pid]}}，未就绪的日期不存在
+let roomStates = {};            // {roomId:{type:'locked',occupantIds:[]}}
+let currentDate = '10-02';
+let singlesElim = {};           // pid -> 淘汰日期（单打）
+let doublesElim = {};           // pid -> 淘汰日期（双打）
+let renewPlayers = new Set();   // 付费续住
+let brackets = { singles:{}, doubles:{}, consol:{} };
+let finalizedDays = new Set();  // 已结束比赛的日期
+let currentGroup = 'U10-男';
+let currentKind = 'singles';
+let currentView = 'housing';
+let nextId = 1;
+let nextRoomNum = 0;
+let manualPins = {};            // {date: {pid: rid}} 手工拖拽锁定，重算时优先保留
+let frozenDays = new Set();     // 历史锁定：已结束的日期不再被重算改写
+// 当前「比赛日」：与「住宿已生成日」分开。
+// 报到日 10-02 起就可能安排双打比赛，因此比赛日从 10-02 开始，随「结束当日比赛」逐日推进；
+// 而住宿可以提前预排（10-02、10-03 先算）。录入的比分、按钮文案都以比赛日为准。
+let matchDate = '10-02';
+const LS_KEY = 'tennis_housing_state_v1';
+// 原始数据保险位：只有在「存有快照但读不出来」时才写入，任何自动流程都不会删它。
+// 目的：杜绝「数据读不出 → 被程序顺手删掉」这种不可挽回的丢失。
+const LS_BAK = 'tennis_housing_state_v1.rescue';
+let rescuedRawAt = null;   // 本次启动是否抢救了一份原始数据（用于启动后提示）
+let lastSavedAt = null;         // 上次自动保存时间
+
+// ==================== 工具 ====================
+function getPlayer(pid){ return players.find(p=>p.id===pid); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function money(n){ return Math.round(Number(n)||0).toLocaleString('zh-CN'); }
+// 同名且同组别 → 必须用身份证后四位区分（重名规则：不同组别无需区分）
+function dupInGroup(p){
+  return players.some(x=>x.id!==p.id && x.name===p.name && x.group===p.group);
+}
+function nameDup(x, pool){
+  const arr = pool || players;
+  return arr.filter(y=>y.name===x.name).length>1;
+}
+// ---------- 锁定室友（同房）----------
+// 用「球员 id」而非姓名，避免重名错配（旧字段 specialPartner 为姓名，加载时自动迁移）
+function hasRoommate(p){ return !!p && p.roommateId!=null && !!getPlayer(p.roommateId); }
+function roommateName(p){ const q = hasRoommate(p) ? getPlayer(p.roommateId) : null; return q ? q.name : ''; }
+function unlinkRoommate(pid){
+  const p=getPlayer(pid); if(!p) return;
+  const oid=p.roommateId; p.roommateId=null;
+  if(oid!=null){ const q=getPlayer(oid); if(q && q.roommateId===pid) q.roommateId=null; }
+}
+// 一方失去住房资格 / 不同组别 / 关系断裂 → 自动解锁
+// 基准日取「当前比赛日」：淘汰按比赛日发生，淘汰当日仍同住，次日才解除锁定
+function pruneRoommates(date){
+  const d=date||currentMatchDate(); let changed=false;
+  players.forEach(p=>{
+    if(p.roommateId==null) return;
+    const q=getPlayer(p.roommateId);
+    if(!q || q.roommateId!==p.id || q.group!==p.group || !housedFree(p.id,d) || !housedFree(q.id,d)){
+      p.roommateId=null; changed=true;
+    }
+  });
+  if(changed) players.forEach(p=>{ if(p.roommateId!=null){ const q=getPlayer(p.roommateId); if(!q||q.roommateId!==p.id) p.roommateId=null; } });
+  return changed;
+}
+// ---------- 双打搭档：问题检测与候选项 ----------
+// 解析某球员的双打搭档：优先按 id（可精确处理重名），无 id 时按姓名（且必须唯一）
+function partnerPlayerOf(p){
+  if(!p) return null;
+  if(p.doublesPartnerId!=null){
+    const q=getPlayer(p.doublesPartnerId);
+    return (q && q.id!==p.id) ? q : null;
+  }
+  if(!p.doublesPartner) return null;
+  const cands=players.filter(x=>x.id!==p.id && x.name===p.doublesPartner);
+  return cands.length===1 ? cands[0] : null;
+}
+// 姓名相同且无法唯一确定（且没有存 id）→ 需要人工指定具体球员
+function partnerAmbiguous(p){
+  if(!p || p.doublesPartnerId!=null || !p.doublesPartner) return false;
+  return players.filter(x=>x.id!==p.id && x.name===p.doublesPartner).length>1;
+}
+function partnerNameOf(p){
+  const q=partnerPlayerOf(p);
+  if(q) return q.name;
+  return (p && p.doublesPartner) ? p.doublesPartner : '';
+}
+// 导入时所属队伍（队伍名）的成员；用于识别「人数异常」的队伍（1 人或 3 人以上）
+function teamMembersOf(p){
+  if(!p || !p.dblTeam) return [];
+  return players.filter(x=>x.dblTeam===p.dblTeam);
+}
+function teamSizeOf(p){ return teamMembersOf(p).length; }
+function doublesIssue(p){
+  if(!p || !p.doubles) return '';
+  const proj=doublesProjectOf(p);
+  if(p.doublesPartnerId==null && !p.doublesPartner){
+    const tn=teamSizeOf(p);
+    if(tn && tn!==2) return '所属队伍「'+p.dblTeam+'」人数异常（'+tn+' 人），请选择正确搭档，或点「取消双打」';
+    return '尚未选择搭档';
+  }
+  if(partnerAmbiguous(p)){
+    const n=players.filter(x=>x.id!==p.id && x.name===p.doublesPartner).length;
+    return '搭档姓名「'+p.doublesPartner+'」在名单中有 '+n+' 人重名，请在下方选择具体球员（带身份证后四位）后点「确定」';
+  }
+  const q=partnerPlayerOf(p);
+  if(!q) return '搭档「'+(p.doublesPartner||'')+'」不在名单中';
+  if(!q.doubles) return '搭档「'+q.name+'」未报名双打';
+  if(doublesProjectOf(q)!==proj) return '搭档「'+q.name+'」不在同一双打项目（'+proj+'）';
+  const sym = (q.doublesPartnerId!=null && p.doublesPartnerId!=null)
+    ? (q.doublesPartnerId===p.id)
+    : (q.doublesPartner===p.name);
+  if(!sym) return '搭档关系不对称：'+q.name+' 的搭档是「'+(partnerNameOf(q)||'未设置')+'」';
+  return '';
+}
+// 下拉取值统一用「球员 id」——重名球员也能精确选择，避免按姓名匹配错人。
+// cur 可传 pid（数字/数字串）或姓名（兼容旧调用）；未传则取当前搭档。
+function partnerIdOf(p, cur){
+  if(cur===undefined){
+    if(p.doublesPartnerId!=null && getPlayer(p.doublesPartnerId)) return p.doublesPartnerId;
+    cur=p.doublesPartner;
+  }
+  if(cur===null || cur==='' || cur===undefined) return null;
+  if(typeof cur==='number') return cur;
+  const s=String(cur).trim(); if(!s) return null;
+  if(/^\d+$/.test(s)) return Number(s);
+  const q=players.find(x=>x.id!==p.id && x.name===s);
+  return q ? q.id : null;
+}
+function partnerOptionsHtml(p, cur){
+  const myProj=doublesProjectOf(p);
+  const selId=partnerIdOf(p, cur);
+  const mates=players.filter(x=>x.id!==p.id && doublesProjectOf(x)===myProj);
+  return '<option value="">— 选择搭档（留空=待定） —</option>'+mates.map(x=>{
+    const pn=partnerNameOf(x);
+    const taken = !!pn && pn!==p.name && x.doublesPartnerId!==p.id;
+    const nm = esc(x.name)+(nameDup(x)?'·'+esc(x.idNumber.slice(-4)):'');
+    return `<option value="${x.id}" ${selId===x.id?'selected':''}>${nm}${taken?'（已有搭档 '+esc(pn)+'）':''}</option>`;
+  }).join('');
+}
+function roommateOptionsHtml(p){
+  const cands=players.filter(x=>x.id!==p.id && x.group===p.group && housedFree(x.id,currentDate));
+  return '<option value="">— 不锁定 —</option>'+cands.map(x=>{
+    const taken = x.roommateId!=null && x.roommateId!==p.id;
+    const who = taken ? getPlayer(x.roommateId) : null;
+    const nm = esc(x.name)+(nameDup(x)?'·'+esc(x.idNumber.slice(-4)):'');
+    return `<option value="${x.id}" ${p.roommateId===x.id?'selected':''}>${nm}${taken?'（已锁定 '+(who?esc(who.name):'他人')+'）':''}</option>`;
+  }).join('');
+}
+// 已生成住宿的最后一天（= 住宿可预排到哪天），用于生成次日住宿与历史冻结
+function lastReadyDate(){
+  let last=null;
+  for(let i=0;i<DATES.length;i++){
+    if(dayReady(DATES[i])) last=DATES[i]; else break;
+  }
+  return last || BASE_READY_DAYS[BASE_READY_DAYS.length-1];
+}
+// 当前比赛日：比分归属、赛程页按钮都以它为准（报到日 10-02 起即可能有双打比赛）
+function currentMatchDate(){
+  if(!matchDate) matchDate = DATES[0];
+  // 兜底：若住宿已推进到更晚的日期，比赛日不应落在它后面
+  const lr = lastReadyDate();
+  if(getDateIndex(matchDate) > getDateIndex(lr)) matchDate = lr;
+  return matchDate;
+}
+function setMatchDate(d){ if(d && getDateIndex(d)>=0) matchDate=d; }
+function nextDateOf(d){ const i=getDateIndex(d); return (i>=0 && i<DATES.length-1) ? DATES[i+1] : null; }
+// 身份证后四位：默认掩码（明文不写入 DOM），点击才读取显示；同名同组别时直接显示以便区分
+function tailHtml(p){
+  if(!p || !p.idNumber) return '';
+  if(dupInGroup(p)) return ` · <span class="id-tail" title="同名同组别，以身份证后四位区分">${esc(p.idNumber.slice(-4))}</span>`;
+  return ` · <span class="id-tail" title="点击显示身份证后四位" onclick="event.stopPropagation();toggleTail(this,${p.id})">••••</span>`;
+}
+function toggleTail(el, pid){
+  const p=getPlayer(pid); if(!p) return;
+  const t=String(p.idNumber||'').slice(-4) || '—';
+  const shown = el.textContent && el.textContent!=='••••';
+  el.textContent = shown ? '••••' : t;
+  el.title = shown ? '点击显示身份证后四位' : '点击隐藏身份证后四位';
+}
+// 安慰赛资格已改为「单打第一轮失利者」自动判定，不再需要「10-04 截止报名」的开关
+function syncUI(){
+  render();
+  const mm=document.getElementById('markModal');
+  if(mm && mm.classList.contains('show')) renderMarkList();
+  const dm=document.getElementById('doublesModal');
+  if(dm && dm.classList.contains('show')) renderDoublesList();
+  if(popPid!=null) renderPlayerPop();
+}
+function updateGenderBtn(){
+  const n=players.filter(p=>!p.gender).length;
+  const b=document.getElementById('genderBtn'); if(!b) return;
+  b.style.display = n ? 'inline-block' : 'none';
+  b.textContent = n ? ('补全性别('+n+')') : '补全性别';
+  const m=players.filter(p=>doublesIssue(p)).length;
+  const b2=document.getElementById('doublesBtn'); if(!b2) return;
+  b2.style.display = m ? 'inline-block' : 'none';
+  b2.textContent = m ? ('双打待处理('+m+')') : '双打待处理';
+}
+function getDateIndex(d){ return DATES.indexOf(d); }
+function groupKey(ag, gd){ return ag + '-' + gd; }
+function nextPow2(n){ let p=1; while(p<n) p*=2; return Math.max(p,2); }
+function seedOrder(size){
+  let order=[1,2];
+  while(order.length<size){
+    const len=order.length*2+1; const nx=[];
+    order.forEach(s=>{ nx.push(s); nx.push(len-s); });
+    order=nx;
+  }
+  return order;
+}
+function roundNameOf(size,r){
+  const rem = size/Math.pow(2,r);
+  return {2:'决赛',4:'半决赛',8:'1/4决赛',16:'1/8决赛',32:'1/16决赛',64:'1/32决赛'}[rem] || ('第'+(r+1)+'轮');
+}
+// 解析项目名称：识别球种 / 年龄组 / 性别 / 单双打 / 安慰赛
+function parseProjectName(str){
+  const s=String(str||'');
+  return {
+    raw: s.trim(),
+    ball: /橙球/.test(s)?'橙球' : /绿球/.test(s)?'绿球' : /标球/.test(s)?'标球' : '',
+    age: /U12/.test(s)?'U12':'U10',
+    gender: /男子/.test(s)?'男' : /女子/.test(s)?'女' : '',
+    consol: /安慰赛/.test(s),
+    doubles: /双打/.test(s),
+  };
+}
+// 每盘局数：U12 与 U10标球为 6 局；橙球/绿球为 4 局
+function gameRuleForKey(key){
+  if(/U12/.test(String(key)) || /标球/.test(String(key))) return 6;
+  return 4;
+}
+function gameRuleForEntrants(e1,e2){
+  const pids=[...(e1.members||[]),...(e2.members||[])];
+  const ps=pids.map(pid=>getPlayer(pid)).filter(Boolean);
+  if(ps.some(p=>p.ageGroup==='U12' || p.ballType==='标球')) return 6;
+  return 4;
+}
+function prevDate(d){ const i=getDateIndex(d); return i>0 ? DATES[i-1] : null; }
+function dayReady(d){
+  if(BASE_READY_DAYS.includes(d)) return true;
+  const p = prevDate(d);
+  return p ? finalizedDays.has(p) : false;
+}
+
+// ==================== 自定义提示/确认框（替代 window.alert / window.confirm） ====================
+// 重要：渲染进程里直接调用 window.alert() / window.confirm() 会触发 Chromium 的 JS dialog，
+// 关闭后会留下 orphan transient popup owner —— 这一坨残留的 owner 会接管后续所有原生 popup，
+// 包括后续 <select> 在 Windows 上展开的临时菜单（出现「点不动」「无反应」现象，必须 alt-tab
+// 切走切回才能恢复）。这是 Chromium M120+ 的已知行为（参见 crbug 多条）。
+// 桌面版的根因就在这：性别补全完成时弹 window.alert → 用户点确定 → 立即 openDoublesModal →
+// 用户在下拉框上点不动。修复方案：把全部 alert/confirm 替换成自绘 HTML modal，焦点始终留在
+// webContents，不去 Chromium JS dialog 那一层。
+function __buildAppDialog({title, message, buttons, danger}){
+  return new Promise(resolve=>{
+    const mask = document.createElement('div');
+    mask.className = 'modal-mask show';
+    mask.setAttribute('data-app-dialog','');
+    const box = document.createElement('div');
+    box.className = 'modal';
+    box.style.cssText = 'width:' + (title?440:380) + 'px;max-width:92vw';
+    const head = title ? `<h3 style="${danger?'color:var(--red)':''}">${esc(title)}</h3>` : '';
+    const body = `<div style="font-size:14px;color:var(--ink);line-height:1.7;margin-bottom:18px;white-space:pre-wrap">${esc(message)}</div>`;
+    const btnHtml = buttons.map((b,i)=>{
+      const cls = b.primary ? (danger?'btn-danger':'btn-primary') : '';
+      return `<button class="btn ${cls}" data-app-btn="${i}" style="min-width:96px">${esc(b.text)}</button>`;
+    }).join('');
+    box.innerHTML = head + body + `<div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap">${btnHtml}</div>`;
+    mask.appendChild(box);
+    document.body.appendChild(mask);
+    let picked = -2;       // -2 未确定，-1 表示按 Esc 取默认值
+    const close = idx=>{
+      if(picked !== -2) return;
+      picked = idx;
+      try {
+        mask.remove();
+        // 把焦点还回 body（防御性）。即使已经写在 webContents 里，这样做也能让
+        // document.activeElement 重置为 body，避免 select 触发时 transient owner 仍然处于异常态。
+        if(!document.body.getAttribute('tabindex')) document.body.setAttribute('tabindex','-1');
+        try { document.body.focus(); } catch(_) {}
+      } catch(_) {}
+      resolve(idx);
+    };
+    box.querySelectorAll('[data-app-btn]').forEach(el=>{
+      const idx = Number(el.getAttribute('data-app-btn'));
+      el.addEventListener('click', ()=>close(idx));
+    });
+    mask.addEventListener('keydown', e=>{
+      if(e.key==='Escape'){
+        e.preventDefault();
+        const cancelIdx = buttons.findIndex(b=>b.cancel);
+        close(cancelIdx>=0 ? cancelIdx : buttons.length-1);
+      } else if(e.key==='Enter' && !e.shiftKey){
+        // 默认：取 primary 按钮；都没有就取第一个
+        const priIdx = buttons.findIndex(b=>b.primary);
+        close(priIdx>=0 ? priIdx : 0);
+      }
+    });
+    // 隐藏点击 mask 不关（强制决策）
+    setTimeout(()=>{
+      const pri = box.querySelector('.btn-primary,.btn-danger') || box.querySelector('.btn');
+      if(pri) pri.focus();
+    }, 0);
+  });
+}
+// 内部分流器：决定「等待用户点确定」是同步（测试 / dev）还是真的阻塞（生产）。
+// __appSync 模式下，.then(cb) 立即 cb(value)；生产模式下行为是真正的 Promise。
+function __resolveThenable(value){
+  if(globalThis.__appSync){
+    // 同步 thenable：cb 立即调用，没有 microtask 排队；不破坏「先 pop alert、立刻开下个 modal」的同步链
+    return {
+      __value: value, __isThenable: true,
+      then(onF){
+        try { return onF ? onF(value) : value; } catch(_){ return value; }
+      },
+      catch(){ return this; }, finally(cb){ try { if(cb) cb(); } catch(_){} return this; }
+    };
+  }
+  return Promise.resolve(value);
+}
+function appAlert(message, opts){
+  opts = opts || {};
+  const msg = String(message == null ? '' : message);
+  // 测试兼容：__appSync 模式下不再弹模态，直接走同步 alert（保留旧断言）；返回值仍是 thenable
+  if(globalThis.__appSync){
+    try { (globalThis.alert || (()=>{}))(msg); } catch(_) {}
+    return __resolveThenable(true);
+  }
+  return __buildAppDialog({
+    title: opts.title || '提示',
+    message: msg,
+    buttons: [{text: opts.okText || '知道了', primary: true}]
+  }).then(()=>true);
+}
+function appConfirm(message, opts){
+  opts = opts || {};
+  const msg = String(message == null ? '' : message);
+  if(globalThis.__appSync){
+    let v=false;
+    try { v = !!(globalThis.confirm || (()=>false))(msg); } catch(_) {}
+    return __resolveThenable(v);
+  }
+  const okText = opts.okText || '确定';
+  const cancelText = opts.cancelText || '取消';
+  const danger = !!opts.danger;
+  return __buildAppDialog({
+    title: opts.title || '请确认',
+    message: msg,
+    danger,
+    buttons: [
+      {text: cancelText, cancel: true, value: false},
+      {text: okText, primary: true, value: true}
+    ]
+  }).then(idx=>{
+    if(idx < 0) return false;            // 兜底
+    return [false, true][idx] || false;  // cancel 在前、确定在后 → 与 buttons 顺序一致
+  });
+}
+// 同步外观封装：业务代码原本写 `alert(...)` / `confirm(...)`，改造时把上下文函数变成 async 后用 await。
+// 这里再提供一个非 await 也能用的同步版本：logAlert —— 只在控制台打日志，不弹 UI，给那些
+// 「不期望用户被打断」的批处理调用（导入失败的兜底、初始化期提示）使用。
+function logAlert(message){ try { console.warn('[appAlert-skipped]', String(message == null ? '' : message)); } catch(_) {} }
+
+// ==================== 住房资格 ====================
+function aliveSingles(pid, date){ const e=singlesElim[pid]; return !(e && e<date); }
+function inDoubles(pid){ const p=getPlayer(pid); return !!(p && p.doubles); }
+function aliveDoubles(pid, date){ if(!inDoubles(pid)) return false; const e=doublesElim[pid]; return !(e && e<date); }
+function housedFree(pid, date){ return aliveSingles(pid,date) || aliveDoubles(pid,date); }
+function isHoused(pid, date){ return housedFree(pid,date) || renewPlayers.has(pid); }
+
+// ==================== 安慰赛资格 ====================
+// 规则：只有「单打第一轮失利」的球员才有资格报名安慰赛，其他选手无资格。
+// 第一轮结果录入后（10-03 打完）资格自动产生 —— 因此不再从 Excel 导入安慰赛名单。
+function round1MatchOf(pid){
+  for(const k of Object.keys(brackets.singles)){
+    const b=brackets.singles[k]; if(!b || !b.rounds[0]) continue;
+    const m=b.rounds[0].find(x=>x.p1===pid||x.p2===pid);
+    if(m) return {b:b, m:m, key:k};
+  }
+  return null;
+}
+function consolEligible(pid){
+  const r=round1MatchOf(pid); if(!r) return false;
+  const m=r.m;
+  if(!m.winner || m.bye) return false;    // 第一轮未打完 / 轮空晋级 → 无资格
+  return m.winner!==pid;                  // 第一轮失利者 → 有资格
+}
+function consolHint(p){
+  if(!p) return '';
+  if(p.consol) return '参加安慰赛（不影响住房资格）';
+  const r=round1MatchOf(p.id);
+  if(!r) return '该球员没有单打签表，不具备安慰赛资格';
+  if(r.m.bye) return '单打第一轮轮空晋级，不具备安慰赛资格';
+  if(!r.m.winner) return '单打第一轮尚未结束，资格待定';
+  return '仅「单打第一轮失利」者可参加安慰赛';
+}
+function consolEligibleList(){ return players.filter(p=>consolEligible(p.id)); }
+
+// ==================== 导入 ====================
+function handleImport(event){
+  const file = event.target.files[0];
+  if(!file) return;
+  event.target.value='';        // 允许连续导入同一文件（P3-5）
+  const reader = new FileReader();
+  reader.onload = function(e){
+    try{
+      if(typeof XLSX==='undefined'){
+        appAlert('表格解析组件未能加载。\n\n请确认程序目录下的 xlsx.full.min.js 文件存在，\n或让本机连接一次网络后重试。');
+        return;
+      }
+      const wb = XLSX.read(new Uint8Array(e.target.result), {type:'array'});
+      const singlesRows=[], doublesRows=[], consolRows=[], emptySheets=[];
+      const noGenderIdSet=new Set();   // 按「人」统计（同一人可能同时出现在单打与双打表）
+      wb.SheetNames.forEach(sheetName=>{
+        const ws = wb.Sheets[sheetName];
+        const rows = XLSX.utils.sheet_to_json(ws, {header:1, defval:''});
+        let hi=-1;
+        for(let i=0;i<Math.min(6,rows.length);i++){ if(rows[i].includes('姓名')){ hi=i; break; } }
+        if(hi<0 || rows.length<=hi+1){ emptySheets.push(sheetName); return; }   // 空表（仅标题+表头）
+        const h=rows[hi];
+        const cN=h.indexOf('姓名'), cI=h.indexOf('证件号'), cB=h.indexOf('生日'),
+              cP=h.indexOf('电话'), cG=h.indexOf('性别'), cT=h.indexOf('队伍名'), cJ=h.indexOf('项目名称');
+        if(cN<0||cI<0){ emptySheets.push(sheetName); return; }
+        const sheetPj = parseProjectName(sheetName);
+        for(let r=hi+1;r<rows.length;r++){
+          const name=String(rows[r][cN]||'').trim();
+          const idNum=String(rows[r][cI]||'').trim();
+          if(!name||!idNum) continue;
+          const projRaw = ((cJ>=0 ? String(rows[r][cJ]||'').trim() : '') || sheetName);
+          const pj = parseProjectName(projRaw);
+          const gender = cG>=0 ? String(rows[r][cG]||'').trim() : (pj.gender||'');
+          if(!gender) noGenderIdSet.add(idNum);
+          const rec = {
+            name, idNumber:idNum,
+            birth: cB>=0?String(rows[r][cB]||'').trim():'',
+            phone: cP>=0?String(rows[r][cP]||'').trim():'',
+            gender, ageGroup:pj.age, ballType:(pj.ball||sheetPj.ball),
+            project: projRaw,
+            teamName: cT>=0?String(rows[r][cT]||'').trim():'',
+            group: groupKey(pj.age, gender||pj.gender||'男'),
+            isConsol: pj.consol, isDoubles: pj.doubles,
+          };
+          if(rec.isConsol) consolRows.push(rec);
+          else if(rec.isDoubles) doublesRows.push(rec);
+          else singlesRows.push(rec);
+        }
+      });
+      if(!singlesRows.length && !doublesRows.length && !consolRows.length){
+        appAlert('未识别到有效球员数据，请确认表格格式'); return;
+      }
+      // 以证件号去重（单打优先），合并全部名单
+      const seen=new Set(); const merged=[];
+      [singlesRows, doublesRows, consolRows].forEach(arr=>{
+        arr.forEach(r=>{ if(seen.has(r.idNumber)) return; seen.add(r.idNumber); merged.push(r); });
+      });
+      nextId=1;
+      players = merged.map(r=>({
+        id: nextId++, name:r.name, idNumber:r.idNumber, birth:r.birth, phone:r.phone,
+        gender:r.gender, ageGroup:r.ageGroup, ballType:r.ballType, project:r.project, group:r.group,
+        parentStay:false, doubles:false, doublesPartner:null, doublesPartnerId:null, dblTeam:'',
+        consol:false, consolProject:null, doublesProject:null, roommateId:null,
+      }));
+      // 双打报名：按「队伍名」组成搭档
+      const byTeam={};
+      doublesRows.forEach(r=>{
+        const p=players.find(x=>x.idNumber===r.idNumber); if(!p) return;
+        p.doubles=true; p.doublesProject = r.project || '双打';
+        p.dblTeam = r.teamName || '';            // 记录来源队伍，便于后续排查异常队伍
+        if(r.teamName) (byTeam[r.teamName] ||= []).push(p);
+      });
+      // 只有「正好 2 人」的队伍才自动结对；人数异常（1 人或 3 人以上）一律不猜，
+      // 交给「双打待处理」逐个确认（原先直接取前两人组队过于草率）
+      Object.values(byTeam).forEach(members=>{
+        if(members.length===2){
+          members[0].doublesPartner=members[1].name; members[0].doublesPartnerId=members[1].id;
+          members[1].doublesPartner=members[0].name; members[1].doublesPartnerId=members[0].id;
+        }
+      });
+      // 安慰赛：不再导入。资格改为由「单打第一轮失利」自动判定（见 consolEligible），
+      // 因此表格里即使填了安慰赛名单也一律忽略（仅把这些人并入球员总名单）。
+      const badTeams=Object.keys(byTeam).filter(k=>byTeam[k].length!==2);
+      const nameCount={}; players.forEach(p=>{ nameCount[p.name]=(nameCount[p.name]||0)+1; });
+      const dupNames=Object.keys(nameCount).filter(n=>nameCount[n]>1);
+      const noGenderIds = players.filter(p=>!p.gender).map(p=>p.id);
+      resetAllState();
+      let msg = `成功导入 ${players.length} 名选手`;
+      if(doublesRows.length) msg += `\n双打报名：${doublesRows.length} 人次`;
+      if(consolRows.length) msg += `\n注意：表格中的安慰赛名单已忽略（${consolRows.length} 人次）——安慰赛资格现由「单打第一轮失利」自动判定。`;
+      if(emptySheets.length) msg += `\n\n以下表格为空（无球员数据，已跳过）：\n${emptySheets.join('、')}`;
+      if(noGenderIdSet.size) msg += `\n\n注意：${noGenderIdSet.size} 名选手「性别」列为空，请在弹出的窗口中为其选择（暂按「男」归入住宿组）。`;
+      if(badTeams.length) msg += `\n注意：${badTeams.length} 个双打队伍人数异常（${badTeams.slice(0,3).join('、')}${badTeams.length>3?' 等':''}），未自动组队，请到「双打待处理」逐个确认搭档。`;
+      if(dupNames.length) msg += `\n注意：${dupNames.length} 个重名（${dupNames.slice(0,5).join('、')}${dupNames.length>5?' 等':''}）；同名且同组别者，将以身份证后四位区分。`;
+      const dsIssues = players.filter(p=>doublesIssue(p)).length;
+      if(dsIssues) msg += `\n注意：${dsIssues} 名球员的双打搭档需要确认（点击页头「双打待处理」处理）。`;
+      // 关键：appAlert 是自绘 HTML modal（不再进 Chromium JS dialog 这条留 orphan 的 path），
+      // 这里通过 then() 链把「导入结果提示」与「接续 modal」串起来。生产里两层 modal 通过
+      // z-index 自然堆叠、用户点 知道了 后下一层暴露出；测试里 __appSync 让 then 立即执行，
+      // 同步断言不会因为 microtask 推迟而漏看后续副作用。
+      appAlert(msg).then(()=>{
+        if(noGenderIds.length) openGenderModal(noGenderIds);
+        else if(players.some(p=>doublesIssue(p))) openDoublesModal();
+      });
+    }catch(err){ appAlert('导入失败：'+err.message); }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function resetAllState(){
+  singlesElim={}; doublesElim={}; renewPlayers=new Set(); finalizedDays=new Set();
+  manualPins={}; frozenDays=new Set();
+  currentDate='10-02'; matchDate='10-02'; nextRoomNum=0; rooms=[]; roomStates={};
+  // 房间数基数：Σ⌈住宿组人数/2⌉（组内两两配对的实际需求），并保留原 ⌈总人数/2⌉ 作为下限以获得少量机动房
+  // 注意：用 ⌈总人数/2⌉ 而各组人数为奇数时会少给房间，导致跨组混住
+  const npByGroup={};
+  players.filter(p=>!p.parentStay).forEach(p=>{ npByGroup[p.group]=(npByGroup[p.group]||0)+1; });
+  let need=0; Object.keys(npByGroup).forEach(g=>{ need += Math.ceil(npByGroup[g]/2); });
+  need = Math.max(need, Math.ceil(players.length/2));
+  for(let i=0;i<need;i++){ const id='R'+String(++nextRoomNum).padStart(3,'0'); rooms.push({id,label:id}); }
+  syncLockedRooms();
+  const sk=drawKeysFor('singles'); if(!sk.includes(currentGroup)) currentGroup=sk[0];
+  buildAllBrackets();
+  buildAllAssignments();
+  render();
+}
+
+// ==================== 房间 ====================
+function syncLockedRooms(){
+  rooms = rooms.filter(r=>roomStates[r.id]?.type!=='locked');
+  Object.keys(roomStates).forEach(r=>{ if(roomStates[r].type==='locked') delete roomStates[r]; });
+  let i=0;
+  players.filter(p=>p.parentStay).forEach(p=>{
+    i++;
+    const rid='P'+String(i).padStart(3,'0');
+    rooms.push({id:rid,label:rid});
+    roomStates[rid]={type:'locked',occupantIds:[p.id]};
+  });
+}
+function addRoom(){
+  const id='R'+String(++nextRoomNum).padStart(3,'0');
+  rooms.push({id,label:id});
+  Object.keys(assignments).forEach(d=>{ if(assignments[d] && !assignments[d][id]) assignments[d][id]=[]; });
+  render();
+}
+function renameRoom(rid,label){ const r=rooms.find(x=>x.id===rid); if(r) r.label=(label||'').trim()||r.id; render(); }
+
+// ==================== 住宿分配 ====================
+// 球员失去住房资格（单打、双打均已淘汰）后，自动取消家长单间
+function pruneParentStays(){
+  const d=currentMatchDate();     // 以当前比赛日为准：淘汰当日仍住家长房，次日才自动取消
+  let changed=false;
+  players.forEach(p=>{
+    if(p.parentStay && !housedFree(p.id, d)){ p.parentStay=false; changed=true; }
+  });
+  if(changed) syncLockedRooms();
+  return changed;
+}
+function buildAllAssignments(){
+  pruneParentStays();
+  pruneRoommates();
+  const next={};
+  DATES.forEach(d=>{
+    if(!dayReady(d)) return;
+    // 历史锁定：已结束的日期不再被重算改写（P2-4）
+    if(frozenDays.has(d) && assignments[d]){ next[d]=assignments[d]; return; }
+    next[d]=assignDate(d, next[prevDate(d)] || assignments[prevDate(d)]);
+  });
+  assignments=next;
+}
+function assignDate(date, prevAssign){
+  const res={}; rooms.forEach(r=>res[r.id]=[]);
+  const roomOfIn=(pid,asg)=>{ if(!asg) return null; let rid=null; Object.keys(asg).forEach(r=>{ if((asg[r]||[]).includes(pid)) rid=r; }); return rid; };
+  const prevRid = pid => roomOfIn(pid, prevAssign);
+
+  // 0. 家长单间（独立房间，不参与拼房）
+  players.filter(p=>p.parentStay).forEach(p=>{
+    const rid=Object.keys(roomStates).find(r=>roomStates[r].type==='locked' && roomStates[r].occupantIds[0]===p.id);
+    if(!rid) return;
+    res[rid] = isHoused(p.id,date) ? [p.id] : [];
+  });
+
+  // 1. 手工锁定：拖拽调房的结果优先保留（P1-3）
+  const pinned = manualPins[date] || {};
+  const pinnedSet = new Set();
+  Object.keys(pinned).forEach(pidStr=>{
+    const pid=Number(pidStr), rid=pinned[pidStr];
+    const p=getPlayer(pid);
+    if(!p || p.parentStay || !isHoused(pid,date)) return;
+    // 付费续住者按「单人独占」计费，不接受手工 pin（房间由系统单独分配，避免把原住户挤走）
+    if(isPaying(pid,date)) return;
+    if(roomStates[rid]?.type==='locked' || !res[rid] || res[rid].length>=2) return;
+    if(!res[rid].every(x=>getPlayer(x)?.group===p.group)) return;
+    if(res[rid].some(x=>isPaying(x,date)!==isPaying(pid,date))) return;   // 续住者不与免费者混住（P2-b）
+    res[rid].push(pid); pinnedSet.add(pid);
+  });
+
+  // 2. 付费续住：仅「已失去免费资格」者；续住按间计费 → 每人独占一间，不与任何人拼房
+  const paidIds = players.filter(p=>{
+    if(p.parentStay || pinnedSet.has(p.id)) return false;
+    if(!renewPlayers.has(p.id) || housedFree(p.id,date)) return false;
+    return isHoused(p.id,date);
+  }).map(p=>p.id);
+  const paidSeen=new Set(); const paidGroups=[];
+  paidIds.forEach(pid=>{ if(paidSeen.has(pid)) return; paidSeen.add(pid); paidGroups.push([pid]); });
+
+  // 3. 常规免费住宿者
+  const stayers = players.filter(p=>{
+    if(p.parentStay || pinnedSet.has(p.id) || paidSeen.has(p.id)) return false;
+    return housedFree(p.id,date);
+  }).map(p=>p.id);
+
+  // 4. 锁定室友优先（按 id 配对）
+  const used=new Set(); const fixedPairs=[];
+  stayers.forEach(pid=>{
+    if(used.has(pid)) return;
+    const p=getPlayer(pid);
+    const oid=(p && p.roommateId!=null) ? p.roommateId : null;
+    const partner = (oid!=null && oid!==pid && stayers.includes(oid)) ? getPlayer(oid) : null;
+    if(partner && !used.has(partner.id)){ fixedPairs.push([pid,partner.id]); used.add(pid); used.add(partner.id); }
+  });
+
+  // 5. 配对：优先保留昨日同房组合（实现「未淘汰者保留原房原队友」，P2-2），余下按同组同性别配对
+  const rest = stayers.filter(pid=>!used.has(pid));
+  const pairs=[]; const taken=new Set();
+  if(prevAssign){
+    Object.keys(prevAssign).forEach(rid=>{
+      if(roomStates[rid]?.type==='locked') return;
+      const occ=(prevAssign[rid]||[]).filter(pid=>rest.includes(pid) && !taken.has(pid));
+      if(occ.length===2){ pairs.push([occ[0],occ[1]]); occ.forEach(pid=>taken.add(pid)); }
+    });
+  }
+  const leftovers = rest.filter(pid=>!taken.has(pid));
+  const byG={}; leftovers.forEach(pid=>{ const p=getPlayer(pid); (byG[p.group]||=[]).push(pid); });
+  GROUP_KEYS.forEach(g=>{
+    const arr=(byG[g]||[]).slice().sort((a,b)=>a-b);
+    for(let i=0;i<arr.length;i+=2){ if(i+1<arr.length) pairs.push([arr[i],arr[i+1]]); else pairs.push([arr[i]]); }
+  });
+
+  // 6. 落位：优先回昨日房间，否则取空房；兜底找仍有床位者
+  const groups=[...paidGroups, ...fixedPairs, ...pairs];
+  const occupied=new Set(); rooms.forEach(r=>{ if(res[r.id].length>0) occupied.add(r.id); });
+  const freeRooms = rooms.filter(r=>!occupied.has(r.id)).map(r=>r.id);
+  const usedFree = new Set();
+  const preferRoomFor = grp => {
+    if(!prevAssign) return null;
+    const rid = Object.keys(prevAssign).find(r=>{
+      if(roomStates[r]?.type==='locked') return false;
+      const o=prevAssign[r]||[];
+      return o.length===grp.length && grp.every(pid=>o.includes(pid));
+    });
+    return (rid && freeRooms.includes(rid) && !usedFree.has(rid)) ? rid : null;
+  };
+  const unplaced=[];
+  groups.forEach(grp=>{
+    // 禁止跨组混住：候选房间内已住的人必须与本组同组别（P0：组内奇数导致房间不足时会误配）
+    const gset = new Set(grp.map(pid=>getPlayer(pid)?.group).filter(Boolean));
+    const fits = rid => (res[rid]||[]).every(x=>gset.has(getPlayer(x)?.group));
+    let rid = preferRoomFor(grp);
+    if(!rid) rid = freeRooms.find(r=>!usedFree.has(r) && fits(r));
+    if(!rid) rid = rooms.map(r=>r.id).find(r=>{
+      if(roomStates[r]?.type) return false;
+      const cur=res[r]||[];
+      if(cur.length + grp.length > 2) return false;
+      if(!fits(r)) return false;
+      // 付费续住按「单人独占」计费：续住单间不接受任何人并入，续住者也不并入有人的房
+      const grpPaying=grp.some(pid=>isPaying(pid,date));
+      if(grpPaying && cur.length>0) return false;
+      if(!grpPaying && cur.some(x=>isPaying(x,date))) return false;
+      return true;
+    });
+    if(!rid){
+      // 房间不足（如各组均为奇数）：自动新增房间，避免把不同组别硬塞进同一间
+      rid = 'R'+String(++nextRoomNum).padStart(3,'0');
+      rooms.push({id:rid, label:rid}); res[rid]=[]; freeRooms.push(rid);
+    }
+    if((res[rid]||[]).length===0){ res[rid]=grp; }
+    else { res[rid]=[...res[rid], ...grp].slice(0,2); }
+    usedFree.add(rid);
+  });
+
+  // 7. 收尾合并：同组别同性别的落单者两两并房，避免出现「本可拼房却各自单住」
+  consolidateSingles(res, date);
+
+  if(unplaced.length) console.warn('[住房] '+date+' 有 '+unplaced.length+' 名球员无床位（房间不足）');
+  return res;
+}
+// 把同一住宿组内的落单者两两合并到一间（排除家长锁房与付费续住单间）
+function consolidateSingles(res, date){
+  const byGroup={};
+  rooms.forEach(r=>{
+    const occ=res[r.id]||[];
+    if(occ.length!==1) return;
+    if(roomStates[r.id]?.type==='locked') return;
+    const pid=occ[0]; const p=getPlayer(pid); if(!p) return;
+    if(!housedFree(pid,date) && renewPlayers.has(pid)) return;     // 续住单间不参与合并
+    (byGroup[p.group] ||= []).push(r.id);
+  });
+  Object.keys(byGroup).forEach(g=>{
+    const rids=byGroup[g];
+    for(let i=0;i+1<rids.length;i+=2){
+      const keep=rids[i], drop=rids[i+1];
+      const a=(res[keep]||[])[0], b=(res[drop]||[])[0];
+      if(a==null||b==null) continue;
+      res[keep]=[a,b];
+      res[drop]=[];
+    }
+  });
+}
+
+// ==================== 签表 ====================
+// 双打/安慰赛项目：优先用导入时记录的项目名，否则由单打项目推导
+function doublesProjectOf(p){
+  if(!p) return '';
+  if(p.doublesProject) return p.doublesProject;
+  if(p.project) return String(p.project).replace('单打','双打');
+  return '';
+}
+function consolProjectOf(p){
+  if(!p) return '';
+  if(p.consolProject) return p.consolProject;
+  if(p.project) return String(p.project).replace(/\(.*?\)/,'').replace('单打','单打安慰赛');
+  return '';
+}
+function drawKeysFor(kind){
+  const set=[], has=new Set();
+  const push=k=>{ if(k && !has.has(k)){ has.add(k); set.push(k); } };
+  if(kind==='singles'){
+    players.forEach(p=>{ const k=p.project; if(k && !/安慰赛|双打/.test(k)) push(k); });
+    if(set.length) return set;
+  }else if(kind==='doubles'){
+    players.forEach(p=>{ if(p.doubles) push(doublesProjectOf(p)); });
+    if(!set.length) players.forEach(p=>{ push(doublesProjectOf(p)); });   // 暂无人报名时仍展示全部双打项目
+    if(set.length) return set;
+  }else if(kind==='consol'){
+    players.forEach(p=>{ if(p.consol) push(consolProjectOf(p)); });
+    if(!set.length) players.forEach(p=>{ push(consolProjectOf(p)); });
+    if(set.length) return set;
+  }
+  return GROUP_KEYS.slice();
+}
+function entrantList(kind, key){
+  if(kind==='singles'){
+    const byProject = players.filter(p=>p.project===key);
+    const list = byProject.length ? byProject : players.filter(p=>p.group===key);
+    return list.map(p=>({id:p.id,name:p.name,members:[p.id]}));
+  }
+  if(kind==='consol'){
+    const byProject = players.filter(p=>p.consol && p.consolProject===key);
+    const list = byProject.length ? byProject : players.filter(p=>p.group===key && p.consol);
+    return list.map(p=>({id:p.id,name:p.name,members:[p.id]}));
+  }
+  const teams = computeDoublesTeams(key);
+  return teams.map(t=>{
+    const a=getPlayer(t.p1), b=t.p2?getPlayer(t.p2):null;
+    return { id:t.id, name: (a?a.name:'')+(b?'/'+b.name:'/待定'), members: b?[t.p1,t.p2]:[t.p1] };
+  });
+}
+function computeDoublesTeams(key){
+  const list = players.filter(p=>p.doubles && doublesProjectOf(p)===key);
+  const used=new Set(); const teams=[];
+  list.forEach(p=>{
+    if(used.has(p.id)) return;
+    // 优先按 id 精确定位搭档（重名也不会配错人）
+    const partner = partnerPlayerOf(p);
+    const mate = (partner && partner.doubles && doublesProjectOf(partner)===key && !used.has(partner.id)) ? partner : null;
+    // 稳定 id：与队伍成员绑定，签表重建后仍可据此迁移已录比分（P2-3）
+    const id = 'T'+[p.id, mate?mate.id:0].sort((a,b)=>a-b).join('_');
+    teams.push({ id, p1:p.id, p2: mate?mate.id:null });
+    used.add(p.id); if(mate) used.add(mate.id);
+  });
+  return teams;
+}
+function buildBracketFromEntrants(entrants, group, kind){
+  if(!entrants.length) return null;
+  const size=nextPow2(entrants.length);
+  const order=seedOrder(size);
+  const sorted=entrants.slice();
+  const slots=new Array(size).fill(null);
+  const seedOf={}; const entrantMap={};
+  entrants.forEach(e=>{ entrantMap[e.id]=e; });
+  sorted.forEach((e,i)=>{ slots[order[i]-1]=e.id; seedOf[e.id]=i+1; });
+  const totalRounds=Math.log2(size);
+  const rounds=[];
+  const r0=[];
+  for(let i=0;i<size/2;i++) r0.push({p1:slots[i*2],p2:slots[i*2+1],sets:[],winner:null,date:null,bye:false,r:0,i});
+  rounds.push(r0);
+  for(let r=1;r<totalRounds;r++){
+    const n=size/Math.pow(2,r+1); const arr=[];
+    for(let i=0;i<n;i++) arr.push({p1:null,p2:null,sets:[],winner:null,date:null,bye:false,r,i});
+    rounds.push(arr);
+  }
+  const roundNames=[]; for(let r=0;r<totalRounds;r++) roundNames.push(roundNameOf(size,r));
+  const b={size,rounds,roundNames,seedOf,entrantMap,group,kind};
+  refreshRound0(b);
+  return b;
+}
+function setSlot(b,r,i,id){
+  const nr=r+1; if(nr>=b.rounds.length) return;
+  const ni=Math.floor(i/2); const side=(i%2===0)?'p1':'p2';
+  b.rounds[nr][ni][side]=id;
+}
+function propagate(b,r,i,winnerId){
+  const nr=r+1; if(nr>=b.rounds.length) return;
+  const ni=Math.floor(i/2); const side=(i%2===0)?'p1':'p2';
+  const t=b.rounds[nr][ni];
+  if(t[side]!==winnerId){
+    t[side]=winnerId;
+    if(t.winner){ t.sets=[]; t.winner=null; t.date=null; t.bye=false; clearDownstream(b,nr,ni); }
+  }
+}
+function clearDownstream(b,r,i){
+  const nr=r+1; if(nr>=b.rounds.length) return;
+  const ni=Math.floor(i/2); const side=(i%2===0)?'p1':'p2';
+  const t=b.rounds[nr][ni];
+  t[side]=null;
+  if(t.winner){ t.sets=[]; t.winner=null; t.date=null; t.bye=false; clearDownstream(b,nr,ni); }
+}
+// 重算轮空与推进（编辑对阵阵后调用）——保留其它首轮已录比分（P2-1）
+function refreshRound0(b){
+  // 仅清空后续轮次占位
+  for(let r=1;r<b.rounds.length;r++) b.rounds[r].forEach(m=>{ m.p1=null;m.p2=null;m.sets=[];m.winner=null;m.date=null;m.bye=false; });
+  // 重判轮空（保留非轮空场次的比分）
+  b.rounds[0].forEach(m=>{
+    m.bye=false;
+    const h1=m.p1!=null, h2=m.p2!=null;
+    if(h1 && !h2){ m.winner=m.p1; m.bye=true; m.sets=[]; m.date=null; }
+    else if(!h1 && h2){ m.winner=m.p2; m.bye=true; m.sets=[]; m.date=null; }
+  });
+  // 推进首轮全部胜负到下一轮
+  b.rounds[0].forEach((m,i)=>{ if(m.winner) setSlot(b,0,i,m.winner); });
+}
+function buildAllBrackets(){
+  KINDS.forEach(k=>{
+    brackets[k]={};
+    drawKeysFor(k).forEach(key=>{ brackets[k][key]=buildBracketFromEntrants(entrantList(k,key),key,k); });
+  });
+}
+// 重建签表时按「对阵对」迁移已有比分，避免勾选标记就丢赛果（P2-3）
+function mergeResults(nb, ob){
+  const keyOf=(a,b)=>{ const x=String(a),y=String(b); return x<y ? x+'|'+y : y+'|'+x; };
+  const saved={};
+  ob.rounds.forEach(rd=>rd.forEach(m=>{
+    if(m.winner && !m.bye && m.date && m.p1!=null && m.p2!=null){
+      saved[keyOf(m.p1,m.p2)]={sets:m.sets,winner:m.winner,date:m.date,walkover:m.walkover,woWinner:m.woWinner,gameRule:m.gameRule,format:m.format};
+    }
+  }));
+  for(let r=1;r<nb.rounds.length;r++) nb.rounds[r].forEach(m=>{ m.p1=null;m.p2=null;m.sets=[];m.winner=null;m.date=null;m.bye=false; });
+  for(let r=0;r<nb.rounds.length;r++){
+    if(r===0){
+      nb.rounds[0].forEach(m=>{
+        m.bye=false;
+        const h1=m.p1!=null, h2=m.p2!=null;
+        if(h1 && !h2){ m.winner=m.p1; m.bye=true; m.sets=[]; m.date=null; }
+        else if(!h1 && h2){ m.winner=m.p2; m.bye=true; m.sets=[]; m.date=null; }
+      });
+    }
+    nb.rounds[r].forEach(m=>{
+      if(m.p1==null || m.p2==null) return;
+      const sv=saved[keyOf(m.p1,m.p2)];
+      if(sv){ m.sets=sv.sets; m.winner=sv.winner; m.date=sv.date; m.walkover=sv.walkover; m.woWinner=sv.woWinner; m.gameRule=sv.gameRule; m.format=sv.format; }
+    });
+    if(r < nb.rounds.length-1) nb.rounds[r].forEach((m,i)=>{ if(m.winner) setSlot(nb,r,i,m.winner); });
+  }
+}
+function rebuildKind(kind){
+  const old = brackets[kind] || {};
+  const nk={};
+  drawKeysFor(kind).forEach(key=>{
+    const nb=buildBracketFromEntrants(entrantList(kind,key),key,kind);
+    if(nb && old[key]) mergeResults(nb, old[key]);
+    nk[key]=nb;
+  });
+  brackets[kind]=nk;
+}
+function recomputeEliminations(){
+  singlesElim={}; doublesElim={};
+  // 单打：遍历「实际签表键（项目名）」而非住宿分组键（P0-1 修复）
+  Object.keys(brackets.singles).forEach(k=>{
+    const b=brackets.singles[k]; if(!b) return;
+    b.rounds.forEach(rd=>rd.forEach(m=>{
+      if(m.winner && !m.bye && m.date){
+        const loser = m.winner===m.p1 ? m.p2 : m.p1;
+        if(loser!=null) singlesElim[loser]=m.date;
+      }
+    }));
+  });
+  // 双打（淘汰作用于两名队员）
+  Object.keys(brackets.doubles).forEach(k=>{
+    const b=brackets.doubles[k]; if(!b) return;
+    b.rounds.forEach(rd=>rd.forEach(m=>{
+      if(m.winner && !m.bye && m.date){
+        const loser = m.winner===m.p1 ? m.p2 : m.p1;
+        const e=b.entrantMap[loser];
+        if(e && e.members) e.members.forEach(pid=>{ doublesElim[pid]=m.date; });
+      }
+    }));
+  });
+  // 安慰赛资格随第一轮结果派生：第一轮结果被改动后，失去资格者自动取消报名
+  let consolChanged=false;
+  players.forEach(p=>{ if(p.consol && !consolEligible(p.id)){ p.consol=false; p.consolProject=null; consolChanged=true; } });
+  if(consolChanged) rebuildKind('consol');
+}
+
+// ==================== 视图 ====================
+function switchView(v){
+  currentView=v;
+  closePlayerPop();
+  document.getElementById('viewHousing').style.display = v==='housing'?'block':'none';
+  document.getElementById('viewBracket').style.display = v==='bracket'?'block':'none';
+  document.getElementById('navHousing').classList.toggle('active', v==='housing');
+  document.getElementById('navBracket').classList.toggle('active', v==='bracket');
+  document.getElementById('printBtn').style.display = v==='housing'?'inline-block':'none';
+  render();
+}
+function render(){ if(currentView==='housing') renderHousing(); else renderBracket(); updateGenderBtn(); saveState(); }
+
+// ---------- 住宿渲染 ----------
+function renderHousing(){
+  renderDateTabs(); renderStats(); renderRoomsArea(); renderSidebar(); renderElimList(); renderConsolList();
+  const ps=document.getElementById('printSub');
+  if(ps) ps.textContent = `日期：${currentDate} · 共 ${rooms.length} 间房 · 打印时间：${new Date().toLocaleString('zh-CN')}`;
+}
+function renderDateTabs(){
+  const wrap=document.getElementById('dateTabs'); wrap.innerHTML='';
+  DATES.forEach(d=>{
+    const el=document.createElement('div');
+    const ready=dayReady(d);
+    const done=Object.keys(singlesElim).some(p=>singlesElim[p]===d) || Object.keys(doublesElim).some(p=>doublesElim[p]===d) || finalizedDays.has(d);
+    el.className='date-tab'+(d===currentDate?' active':'')+(done?' match-done':'')+(!ready?' pending':'');
+    el.textContent=d+(d==='10-02'?' 报到':'')+(d==='10-07'?' 决赛':'')+(!ready?' 待生成':'');
+    el.onclick=()=>{ currentDate=d; render(); };
+    wrap.appendChild(el);
+  });
+}
+function renderStats(){
+  const assign=assignments[currentDate];
+  if(!assign){ document.getElementById('statsBar').innerHTML=''; return; }
+  const active=players.filter(p=>isHoused(p.id,currentDate));
+  let paired=0,single=0,locked=0,paid=0;
+  rooms.forEach(r=>{
+    const occ=assign[r.id]||[];
+    if(roomStates[r.id]?.type==='locked'){ if(occ.length) locked++; return; }   // 仅统计仍在住的家长单间（P3-8）
+    if(occ.some(pid=>!housedFree(pid,currentDate) && renewPlayers.has(pid))) paid++;
+    if(occ.length===2) paired++; else if(occ.length===1) single++;
+  });
+  const fee=calcFeeBreakdown();
+  document.getElementById('statsBar').innerHTML=`
+    <div class="stat"><div class="lbl">在住球员</div><div class="val">${active.length}</div></div>
+    <div class="stat"><div class="lbl">已配对房间</div><div class="val">${paired}</div></div>
+    <div class="stat"><div class="lbl">落单/空位</div><div class="val small">${single}</div></div>
+    <div class="stat"><div class="lbl">家长单间</div><div class="val small">${locked}</div></div>
+    <div class="stat"><div class="lbl">付费续住房</div><div class="val small">${paid}</div></div>
+    <div class="stat"><div class="lbl">累计费用</div><div class="val small" style="color:var(--red)">¥${money(fee.total)}</div></div>
+  `;
+}
+function renderRoomsArea(){
+  const area=document.getElementById('roomsArea');
+  if(!players || !players.length){
+    area.innerHTML=`<div class="pending-box">
+      <h3>尚未导入选手名单</h3>
+      <div class="hint">本看板不使用演示数据，请先导入赛事选手信息表（.xls / .xlsx）。</div>
+      <div class="hint">导入后会自动识别项目（橙球/绿球/标球、单打/双打）、性别、双打报名队伍等信息，并生成住宿分配。</div>
+      <div style="display:flex;gap:8px;justify-content:center;margin-top:8px;flex-wrap:wrap">
+        <button class="btn btn-primary" onclick="document.getElementById('importFile').click()">导入选手名单</button>
+        <button class="btn" onclick="loadDemoData()" title="仅用于试用看板功能，可随时「清空数据」">载入演示数据试用</button>
+      </div>
+    </div>`;
+    return;
+  }
+  if(!assignments[currentDate]){
+    area.innerHTML=`<div class="pending-box">
+      <h3>${esc(currentDate)} 住宿待生成</h3>
+      <div class="hint">该日住宿需在赛程结果更新后，由系统应用拼房算法自动计算。</div>
+      <div class="hint">请先在「比赛赛程」中录入前一日比赛结果（比分或淘汰），然后点击下方按钮生成本日住宿。</div>
+      <button class="btn btn-primary" onclick="finalizePrevAndBuild()">标记前一日比赛结束并生成本日住宿</button>
+    </div>`;
+    return;
+  }
+  const frozen = frozenDays.has(currentDate);
+  area.innerHTML = (frozen
+    ? `<div class="lock-bar"><span>本日已标记为历史记录（锁定），后续重算不会改写其分配与费用。</span><button class="btn btn-sm" onclick="unfreezeDay('${currentDate}')">解除锁定</button></div>`
+    : '')
+    + '<div class="rooms-grid" id="roomsGrid"></div>';
+  renderRooms();
+}
+function finalizePrevAndBuild(){
+  const p=prevDate(currentDate);
+  // 与赛程页 finishDay 对齐：推进日期时同时「结束比赛」+「冻结历史」，否则走这个入口的历史分配会被后续重算改写（P2-a）
+  if(p){
+    finalizedDays.add(p); frozenDays.add(p);
+    const nm=nextDateOf(p);
+    if(nm && getDateIndex(nm)>getDateIndex(currentMatchDate())) setMatchDate(nm);   // 比赛日跟随前进
+  }
+  buildAllAssignments();
+  render();
+}
+function renderRooms(){
+  const assign=assignments[currentDate]; if(!assign) return;
+  const grid=document.getElementById('roomsGrid'); if(!grid) return;
+  grid.innerHTML='';
+  const fg=document.getElementById('filterGroup').value;
+  const fs=document.getElementById('filterStatus').value;
+  const kw=document.getElementById('searchBox').value.trim();
+  const list=rooms.filter(r=>{
+    const occ=assign[r.id]||[];
+    if(fg && !occ.some(pid=>getPlayer(pid)?.group===fg)) return false;
+    if(fs){
+      const t=roomStates[r.id]?.type;
+      if(fs==='locked' && t!=='locked') return false;
+      if(fs==='paid' && !occ.some(pid=>!housedFree(pid,currentDate) && renewPlayers.has(pid))) return false;
+      if(fs==='single' && occ.length>=2) return false;
+    }
+    if(kw){
+      const mName=occ.some(pid=>getPlayer(pid)?.name.includes(kw));
+      const mId=occ.some(pid=>getPlayer(pid)?.idNumber.includes(kw));
+      const mRoom=(r.label||r.id).includes(kw);
+      if(!mName&&!mId&&!mRoom) return false;
+    }
+    return true;
+  });
+  list.forEach(r=>{
+    const occ=assign[r.id]||[];
+    const st=roomStates[r.id]?.type;
+    const card=document.createElement('div');
+    let cls='room';
+    if(st==='locked') cls+=' locked';
+    else if(occ.some(pid=>!housedFree(pid,currentDate)&&renewPlayers.has(pid))) cls+=' renew';
+    else if(occ.length<2) cls+=' single';
+    card.className=cls;
+    card.ondragover=e=>{ e.preventDefault(); card.classList.remove('drop-over','drop-bad'); if(dragPid && !canShareWith(dragPid,r.id,null)) card.classList.add('drop-bad'); else card.classList.add('drop-over'); };
+    card.ondragleave=()=>card.classList.remove('drop-over','drop-bad');
+    card.ondrop=e=>{ e.preventDefault(); card.classList.remove('drop-over','drop-bad'); dropToRoom(r.id); };
+    let statusHtml='';
+    if(st==='locked') statusHtml='<span class="room-status st-locked">家长单间</span>';
+    else if(occ.some(pid=>!housedFree(pid,currentDate)&&renewPlayers.has(pid))) statusHtml='<span class="room-status st-renew">付费续住</span>';
+    else if(occ.length===0) statusHtml='<span class="room-status st-single">空房</span>';
+    else if(occ.length===1) statusHtml='<span class="room-status st-single">落单</span>';
+    else statusHtml='<span class="room-status st-normal">正常</span>';
+    let ph='';
+    if(occ.length===0){
+      ph=`<div class="empty-slot" data-rid="${r.id}">空房间，拖拽球员到此</div>`;
+    }else{
+      occ.forEach(pid=>{
+        const p=getPlayer(pid); if(!p) return;
+        const isF=p.gender==='女';
+        const tags=[];
+        if(!p.gender) tags.push('<span class="p-tag tag-ask">性别待定</span>');
+        if(hasRoommate(p)) tags.push('<span class="p-tag tag-special">锁定室友</span>');
+        if(p.parentStay) tags.push('<span class="p-tag tag-parent">家长</span>');
+        if(p.doubles) tags.push('<span class="p-tag tag-doubles">双打</span>');
+        if(p.consol) tags.push('<span class="p-tag tag-consol">安慰赛</span>');
+        if(!housedFree(pid,currentDate)) tags.push('<span class="p-tag tag-elim">已淘汰</span>');
+        ph+=`<div class="player ${st==='locked'?'no-drag':''}" draggable="${st!=='locked'}" data-pid="${pid}"
+              title="点击打开标记面板 · 拖拽可调房"
+              onclick="openPlayerPop(${pid},event)" onmouseup="openPlayerPopOnUp(${pid},event)"
+              ondragstart="dragStart(event,${pid})" ondragend="dragEnd(event)"
+              ondragover="dragOverPlayer(event)" ondragleave="dragLeavePlayer(event)"
+              ondrop="dropOnPlayer(event,${pid})">
+          <div class="avatar ${isF?'f':''}">${esc(p.name.slice(-1))}</div>
+          <div class="p-info"><div class="p-name">${esc(p.name)}${tags.join('')}</div>
+          <div class="p-meta">${esc(p.group)}${p.ballType?'/'+esc(p.ballType):''}${tailHtml(p)}</div></div>
+        </div>`;
+      });
+      if(occ.length===1 && st!=='locked') ph+=`<div class="empty-slot" data-rid="${r.id}">拖拽球员到此补位</div>`;
+    }
+    card.innerHTML=`<div class="room-head">
+        <span class="room-no" contenteditable="true" spellcheck="false" title="点击可修改房间号"
+          onblur="renameRoom('${r.id}', this.textContent)"
+          onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}">${esc(r.label||r.id)}</span>
+        ${statusHtml}
+      </div>${ph}`;
+    grid.appendChild(card);
+  });
+}
+function renderSidebar(){
+  const assign=assignments[currentDate];
+  const fee=calcFeeBreakdown();
+  document.getElementById('feeSummary').innerHTML=`
+    <div class="fee-row"><span>家长单间（${fee.parentRooms}间 · ${fee.parentDays}间夜）</span><span class="fee-amount">¥${money(fee.parentFee)}</span></div>
+    <div class="fee-row"><span>付费续住（${fee.renewRooms}间 · ${fee.renewDays}间夜）</span><span class="fee-amount">¥${money(fee.renewFee)}</span></div>
+    <div class="fee-row total"><span>合计</span><span class="fee-amount" style="color:var(--red)">¥${money(fee.total)}</span></div>
+    <div class="hint" style="margin-top:6px">家长600元/间/天 · 续住800元/间/天</div>`;
+  const ul=document.getElementById('unpairedList');
+  if(!assign){ ul.innerHTML='<div class="hint">本日住宿尚未生成</div>'; return; }
+  const unp=[];
+  rooms.forEach(r=>{ const occ=assign[r.id]||[]; if(occ.length===1 && !roomStates[r.id]?.type && housedFree(occ[0],currentDate)) unp.push(getPlayer(occ[0])); });
+  ul.innerHTML = unp.length===0 ? '<div class="hint">当前无落单球员</div>'
+    : unp.map(p=>`<div class="unpaired-item"><span>${esc(p.name)} <span class="muted">${esc(p.group)}</span></span></div>`).join('')
+      + '<div class="hint" style="margin-top:6px">拖拽卡片到其他房间即可调房</div>';
+}
+// 已淘汰球员（单打、双打均已结束）：不占房间，仍可在看板上标记续住
+function renderElimList(){
+  const wrap=document.getElementById('elimList'); if(!wrap) return;
+  const cnt=document.getElementById('elimCount');
+  const elim=players.filter(p=>!housedFree(p.id,currentDate));
+  if(cnt) cnt.textContent = elim.length ? '（'+elim.length+'人）' : '';
+  if(!elim.length){ wrap.innerHTML='<div class="hint">当前无已淘汰球员</div>'; return; }
+  elim.sort((a,b)=> String(a.group).localeCompare(String(b.group)) || a.id-b.id);
+  wrap.innerHTML = elim.map(p=>{
+    const d = singlesElim[p.id] || doublesElim[p.id] || '';
+    const tags=[];
+    if(p.consol) tags.push('<span class="p-tag tag-consol">安慰赛</span>');
+    if(renewPlayers.has(p.id)) tags.push('<span class="p-tag tag-parent">续住中</span>');
+    const on=renewPlayers.has(p.id);
+    return `<div class="elim-item" onclick="openPlayerPop(${p.id},event)" title="点击进行标记（续住等）">
+      <div style="min-width:0">
+        <div class="e-name">${esc(p.name)} ${tags.join('')}</div>
+        <div class="e-meta">${esc(p.group)} · 淘汰日 ${esc(d)}</div>
+      </div>
+      <button class="btn btn-sm" onclick="event.stopPropagation();toggleRenew(${p.id},${on?'false':'true'})">${on?'取消续住':'续住'}</button>
+    </div>`;
+  }).join('');
+}
+// 安慰赛资格：仅「单打第一轮失利」者。第一轮结果录入后（10-03 打完）自动出现。
+function renderConsolList(){
+  const wrap=document.getElementById('consolList'); if(!wrap) return;
+  const cnt=document.getElementById('consolCount');
+  const elig=consolEligibleList();
+  const signed=elig.filter(p=>p.consol).length;
+  if(cnt) cnt.textContent = elig.length ? ('已报名 '+signed+' / '+elig.length) : '';
+  if(!elig.length){
+    wrap.innerHTML='<div class="hint">单打第一轮结束后才会产生安慰赛资格（仅限第一轮失利的选手）。</div>';
+    return;
+  }
+  const un=elig.length-signed;
+  wrap.innerHTML = elig.slice().sort((a,b)=> String(a.group).localeCompare(String(b.group)) || a.id-b.id).map(p=>{
+    const on=p.consol;
+    return `<div class="elim-item" onclick="openPlayerPop(${p.id},event)" title="点击进行标记">
+      <div style="min-width:0">
+        <div class="e-name">${esc(p.name)} ${on?'<span class="p-tag tag-consol">已报名</span>':''}</div>
+        <div class="e-meta">${esc(p.group)} · ${esc(p.consolProject||consolProjectOf(p))}</div>
+      </div>
+      <button class="btn btn-sm" onclick="event.stopPropagation();toggleConsol(${p.id},${on?'false':'true'})">${on?'取消':'报名'}</button>
+    </div>`;
+  }).join('') + (un ? `<div style="margin-top:8px"><button class="btn btn-sm" onclick="(async()=>signAllConsol())()">全部报名（${un}人）</button></div>` : '');
+}
+function calcFeeBreakdown(){
+  const upTo=getDateIndex(currentDate);
+  const feeParent=600, feeRenew=800;
+  let parentDays=0;              // 家长单间：间·夜
+  let renewDays=0;               // 付费续住：间·夜
+  const parentRoomSet=new Set(), renewRoomSet=new Set();
+  for(let i=0;i<=upTo;i++){
+    const d=DATES[i]; const assign=assignments[d]; if(!assign) continue;
+    rooms.forEach(r=>{
+      const occ=assign[r.id]||[];
+      if(!occ.length) return;
+      if(roomStates[r.id]?.type==='locked'){
+        parentDays++; parentRoomSet.add(r.id);                                  // 家长单间按「间·夜」
+      }else if(occ.some(pid=>!housedFree(pid,d) && renewPlayers.has(pid))){
+        renewDays++; renewRoomSet.add(r.id);                                    // 续住按「间·夜」：同房两人只计一间
+      }
+    });
+  }
+  return {
+    parentRooms: players.filter(p=>p.parentStay).length,
+    parentDays, parentFee: parentDays*feeParent,
+    renewRooms: renewRoomSet.size, renewDays, renewFee: renewDays*feeRenew,
+    total: parentDays*feeParent + renewDays*feeRenew
+  };
+}
+
+// ==================== 拖拽（含自动滚动、同房标记） ====================
+let dragPid=null, autoTimer=null, dragMoved=false, dragStartXY=null, downPlayerPid=null;
+function startAutoScroll(dir){ if(autoTimer) return; autoTimer=setInterval(()=>window.scrollBy(0,dir*14),16); }
+function stopAutoScroll(){ if(autoTimer){ clearInterval(autoTimer); autoTimer=null; } }
+// 统一的「结束拖拽」清理。所有路径（drop / dragend / 兜底 mousedown、mouseup）都走这里，
+// 避免 dragPid 残留 —— 残留后点击任何球员名框都会被 openPlayerPop 直接挡掉，
+// 表现为「点球员没反应」，且只能靠再拖一次别的球员才恢复（曾出现的缺陷）。
+function endDrag(){
+  dragPid=null; dragMoved=false; dragStartXY=null;
+  stopAutoScroll();
+  document.querySelectorAll('.player.dragging').forEach(el=>el.classList.remove('dragging'));
+}
+// 结束一次「真实发生过位移的拖拽」：收尾并打时间戳，
+// 用于抑制拖拽结束后紧随而来的那一次误弹面板。
+function endDragSession(){
+  const moved=dragMoved;
+  endDrag();
+  if(moved) lastDragEndAt=Date.now();
+  return moved;
+}
+// 注意这里必须用**捕获阶段**：球员身上的内联 ondragover（dragOverPlayer）会调用
+// e.stopPropagation()，冒泡阶段的本监听器在「鼠标划过球员」时根本不会执行 ——
+// 那样 dragMoved 永远是 false，于是「这是不是一次真实拖拽」的判断整体失效，
+// 落位后浏览器补发的 mouseup 会被误当成点击、为被拖拽的球员弹出浮层（曾出现的缺陷）。
+// 捕获阶段先于目标元素执行，stopPropagation 拦不住。
+document.addEventListener('dragover', e=>{
+  if(!dragPid){ stopAutoScroll(); return; }
+  if(dragStartXY && (Math.abs(e.clientX-dragStartXY.x)>8 || Math.abs(e.clientY-dragStartXY.y)>8)) dragMoved=true;
+  const y=e.clientY, M=100;
+  if(y<M) startAutoScroll(-1);
+  else if(y>window.innerHeight-M) startAutoScroll(1);
+  else stopAutoScroll();
+}, true);
+// 兜底清理：原生拖拽期间不会派发 mousedown/mouseup/click，所以「任何一次真实按下」
+// 都说明没有拖拽在进行，此时若还留着 dragPid 就是残留，直接清掉。
+// 顺便记下按下的名框，供 mouseup 判定「按下与松开是否同一个名框」使用。
+document.addEventListener('mousedown', e=>{
+  if(dragPid!=null) endDrag();
+  const el=(e.target && e.target.closest) ? e.target.closest('.player') : null;
+  downPlayerPid = el ? Number(el.dataset.pid) : null;
+}, true);
+// 松开时若 dragPid 还在、且整段过程从未产生位移（< 8px），说明这只是一次点击而非拖拽 ——
+// 清掉残留，避免它把后续操作挡住。
+document.addEventListener('mouseup', ()=>{
+  if(dragPid!=null && !dragMoved) endDrag();
+}, true);
+document.addEventListener('dragend', ()=>{ if(dragPid!=null) endDragSession(); });
+document.addEventListener('drop', ()=>{ stopAutoScroll(); markDropDone(); }, true);
+// 一次 drop 发生 = 确定发生过拖拽。据此打上「刚拖拽完成」标记，并记下被拖拽的球员，
+// 用于丢弃浏览器随后补发的那次 mouseup（它不是用户点击）。
+// 注意：这里刻意**不清 dragPid** —— 捕获阶段先于目标元素执行，
+// 目标上的 ondrop 还要靠 dragPid 判断是谁被拖动了；清理由 dropOnPlayer / dropToRoom 负责。
+let lastDropPid=null, lastDropAt=0;
+function markDropDone(){
+  lastDropPid = dragPid;
+  lastDropAt = Date.now();
+  lastDragEndAt = lastDropAt;
+}
+// 点击浮层外部关闭球员标记面板
+document.addEventListener('click', e=>{
+  if(popPid==null) return;
+  if(!e.target || !e.target.closest) return;
+  if(e.target.closest('#playerPop')) return;
+  if(e.target.closest('.player') || e.target.closest('.elim-item') || e.target.closest('.id-tail')) return;
+  closePlayerPop();
+});
+
+function dragStart(e,pid){
+  dragPid=pid; dragMoved=false; dragStartXY={x:e.clientX||0, y:e.clientY||0};
+  downPlayerPid=null;          // 拖拽一旦开始，之前那次「按下-松开」的配对即作废
+  e.dataTransfer.effectAllowed='move';
+  e.dataTransfer.setData('text/plain',String(pid));
+  const el=e.target.closest('.player'); if(el) setTimeout(()=>el.classList.add('dragging'),0);
+  e.stopPropagation();
+}
+// 只做收尾，不依赖 e.target（拖拽源可能已被重绘移除，取 closest 会抛错并吞掉后续清理）
+function dragEnd(){ endDragSession(); }
+function roomOf(pid){ const a=assignments[currentDate]||{}; let r=null; Object.keys(a).forEach(k=>{ if((a[k]||[]).includes(pid)) r=k; }); return r; }
+function dragOverPlayer(e){
+  e.preventDefault(); e.stopPropagation();
+  const el=e.currentTarget;
+  if(!dragPid || Number(el.dataset.pid)===dragPid) return;
+  el.classList.remove('drop-target','drop-bad');
+  const rb=roomOf(Number(el.dataset.pid)); if(!rb) return;
+  const targetPid=Number(el.dataset.pid);
+  const occ=assignments[currentDate][rb]||[];
+  if(roomStates[rb]?.type==='locked' || occ.length>=2){
+    // 满房 → 交换：双向校验
+    const ok = !roomStates[rb]?.type
+      && !payingClash(dragPid, rb, targetPid) && !payingClash(targetPid, roomOf(dragPid), dragPid)
+      && canShareWith(dragPid, rb, targetPid) && canShareWith(targetPid, roomOf(dragPid), dragPid);
+    el.classList.add(ok?'drop-target':'drop-bad');
+    return;
+  }
+  const ok = canShareWith(dragPid, rb, null) && !payingClash(dragPid, rb, null);
+  el.classList.add(ok?'drop-target':'drop-bad');
+}
+function dragLeavePlayer(e){ e.currentTarget.classList.remove('drop-target','drop-bad'); }
+// 付费续住者判定：已失去免费资格但仍在住（这类人按「单人独占」计费，不能与免费球员混住）
+function isPaying(pid, date){
+  const d=date||currentDate;
+  return renewPlayers.has(pid) && !housedFree(pid, d);
+}
+// pid 搬入 rid 后是否会与「付费身份不同」的人同房（续住者 ↔ 免费者不可混住）
+function payingClash(pid, rid, excludePid){
+  const occ=(assignments[currentDate]?.[rid])||[];
+  return occ.some(x=>x!==pid && x!==excludePid && isPaying(x)!==isPaying(pid));
+}
+// 在某份分配里查 p 所在房间
+function roomOfPid(pid, asg){
+  const a=asg||assignments[currentDate]; if(!a) return null;
+  let rid=null; Object.keys(a).forEach(r=>{ if((a[r]||[]).includes(pid)) rid=r; });
+  return rid;
+}
+// 交换后两人已不在同房 → 原室友锁定自动解除（否则次日又会被强行拉回同房）
+function clearBrokenLock(pid){
+  const p=getPlayer(pid); if(!p || p.roommateId==null) return;
+  const q=getPlayer(p.roommateId);
+  if(!q || roomOfPid(q.id)!==roomOfPid(pid)) unlinkRoommate(pid);
+}
+// 满房对拖 = 交换两名球员的房间。
+// ⚠️ 关键：必须把两间房的「全部住户」一起 pin 住。只 pin 被交换的两人时，他们各自的原室友会变成落单者，
+// 重算收尾的 consolidateSingles 会把两间房各剩的 1 人并成一间 → 两人挤进一间、另一间空出（曾出现的缺陷）。
+function swapPlayers(pidA, pidB){
+  const assign=assignments[currentDate]; if(!assign) return false;
+  const ra=roomOfPid(pidA, assign), rb=roomOfPid(pidB, assign);
+  if(!ra || !rb || ra===rb) return false;
+  if(!canShareWith(pidA, rb, pidB) || !canShareWith(pidB, ra, pidA)) return false;
+  assign[ra]=assign[ra].map(x=>x===pidA?pidB:x);
+  assign[rb]=assign[rb].map(x=>x===pidB?pidA:x);
+  clearBrokenLock(pidA); clearBrokenLock(pidB);       // 交换只换房，不建立、也不保留失效的室友锁定
+  recordPins([...(assign[ra]||[]), ...(assign[rb]||[])]);   // 两间房现有住户全部固定
+  return true;
+}
+// 分房规则校验：pid 能否与 rid 房内（排除 excludePid）的球员同房
+function canShareWith(pid, rid, excludePid){
+  if(roomStates[rid]?.type==='locked') return false;
+  const p=getPlayer(pid); if(!p) return false;
+  const occ=(assignments[currentDate]?.[rid])||[];
+  // 续住者按「单人独占」计费，不与任何人同房
+  if(occ.some(x=>x!==pid && x!==excludePid && isPaying(x)!==isPaying(pid))) return false;
+  return occ.every(x=>x===pid || x===excludePid || getPlayer(x)?.group===p.group);
+}
+function sameGroupWarn(){ appAlert('分房规则：只能与「同组别、同性别」的球员同房（跨组或不同性别不可同住）。'); }
+function payingWarn(){ appAlert('付费续住按「单人独占」计费，不能与免费球员（或其他续住者）同房。'); }
+// 拖拽调房后询问：是否把被拖拽的球员与他新房间里的另一位球员锁定为室友
+function askLockRoommate(pid){
+  if(!pid) return false;
+  const rid=roomOfPid(pid); if(!rid) return false;
+  const p=getPlayer(pid); if(!p) return false;
+  const matePid=(assignments[currentDate]?.[rid]||[]).find(x=>x!==pid);
+  if(matePid==null) return false;                       // 独自一间，没有可锁的室友
+  const q=getPlayer(matePid); if(!q) return false;
+  if(p.roommateId===q.id && q.roommateId===p.id) return false;              // 已经互锁
+  if(!housedFree(p.id,currentDate) || !housedFree(q.id,currentDate)) return false;
+  const room=(rooms.find(r=>r.id===rid)||{}).label||rid;
+  const qLock=(q.roommateId!=null && q.roommateId!==p.id) ? getPlayer(q.roommateId) : null;
+  const extra=qLock ? `\n\n注意：${q.name} 当前锁定的是「${qLock.name}」，改锁后对方会解除锁定、重新参与拼房。` : '';
+  appConfirm(`${p.name} 现在与 ${q.name} 同住 ${room} 房。\n\n是否把两人锁定为室友？\n锁定后系统每天自动安排他们同房；任一方被淘汰或被调走则自动解除。${extra}`).then(ok=>{
+    if(!ok) return;
+    setRoommates(p.id, q.id);
+    buildAllAssignments(); render();
+  });
+  return true;
+}
+
+// 拖拽落位后的收尾。
+// 数据模型同步更新（buildAllAssignments 不碰 DOM），只有 **DOM 重绘** 延到下一个宏任务。
+// 关键：不要在 drop 回调里同步重绘 —— 那会把「正在被拖拽的源元素」一并销毁，
+// 浏览器随之不再派发 dragend（实测：同房落位（不重绘）有 dragend，跨房落位（重绘）丢失），
+// 拖拽会话因此收不了尾，紧随其后的一次点击就可能被浏览器吞掉。
+// 这正是「拖拽球员后点某个球员名框没反应、要再操作一次才恢复」的根源之一。
+function finishDrop(pid){
+  buildAllAssignments();     // 同步：调整后立即重跑分房，避免留下「可拼却未拼」的落单者
+  setTimeout(()=>{
+    render();
+    askLockRoommate(pid);    // 调房完成后询问是否与新室友锁定
+  },0);
+}
+function dropOnPlayer(e,targetPid){
+  e.preventDefault(); e.stopPropagation(); e.currentTarget.classList.remove('drop-target','drop-bad');
+  const pid=dragPid;
+  endDragSession();                       // 无论 dragend 是否会到，这里先把拖拽状态收干净
+  if(!pid||pid===targetPid) return;
+  const assign=assignments[currentDate]; if(!assign) return;
+  const ra=roomOfPid(pid,assign), rb=roomOfPid(targetPid,assign);
+  if(!ra||!rb) return;
+  if(ra===rb) return;
+  if(roomStates[ra]?.type==='locked'||roomStates[rb]?.type==='locked'){ appAlert('家长单间为独立房间，不能参与调换'); return; }
+  if(payingClash(pid, rb, targetPid) || payingClash(targetPid, ra, pid)){ payingWarn(); return; }
+  if((assign[rb]||[]).length<2){
+    // B 房有空位 → A 搬入（需同组别同性别）
+    if(!canShareWith(pid, rb, null)){ sameGroupWarn(); return; }
+    assign[ra]=assign[ra].filter(x=>x!==pid);
+    assign[rb].push(pid);
+    recordPins([pid, targetPid]);
+  }else{
+    // B 房已满 → A、B 交换房间
+    if(!swapPlayers(pid,targetPid)){ sameGroupWarn(); return; }
+  }
+  finishDrop(pid);
+}
+function dropToRoom(targetRid){
+  const pid=dragPid;
+  endDragSession();                       // 先收干净拖拽状态
+  if(!pid) return;
+  const assign=assignments[currentDate]; if(!assign) return;
+  if(roomStates[targetRid]?.type==='locked'){ appAlert('该房间为家长单间，不能添加球员'); return; }
+  if(payingClash(pid, targetRid, null)){ payingWarn(); return; }
+  if(!canShareWith(pid, targetRid, null)){ sameGroupWarn(); return; }
+  const occ=assign[targetRid]||[];
+  if(occ.length>=2){ appAlert('该房间已满。若要让两人同房，请把球员直接拖到该房间的某位球员上。'); return; }
+  Object.keys(assign).forEach(rid=>{ assign[rid]=assign[rid].filter(x=>x!==pid); });
+  assign[targetRid].push(pid);
+  const mate=(assign[targetRid]||[]).find(x=>x!==pid);
+  recordPins([pid, ...(mate?[mate]:[])]);
+  finishDrop(pid);
+}
+// 记录手工锁定：拖拽调房后，重算时优先保留（P1-3）
+function recordPins(pids){
+  const a=assignments[currentDate]; if(!a) return;
+  manualPins[currentDate] = manualPins[currentDate] || {};
+  pids.forEach(pid=>{
+    let rid=null; Object.keys(a).forEach(r=>{ if((a[r]||[]).includes(pid)) rid=r; });
+    if(rid) manualPins[currentDate][pid]=rid; else delete manualPins[currentDate][pid];
+  });
+}
+// 拖拽落到某球员身上时自动锁定两人为室友
+function setRoommates(a,b){
+  const pa=getPlayer(a), pb=getPlayer(b); if(!pa||!pb||pa.id===pb.id) return;
+  unlinkRoommate(a); unlinkRoommate(b);
+  pa.roommateId=pb.id; pb.roommateId=pa.id;
+}
+// 界面上手动选择/解除锁定室友
+function setRoommate(pid, oidStr){
+  const p=getPlayer(pid); if(!p) return;
+  if(oidStr==='' || oidStr==null){ unlinkRoommate(pid); buildAllAssignments(); syncUI(); return; }
+  const oid=Number(oidStr); const q=getPlayer(oid);
+  if(!q || q.id===p.id) return;
+  const proceed = ()=>{
+    unlinkRoommate(pid); unlinkRoommate(q.id);
+    p.roommateId=q.id; q.roommateId=p.id;
+    buildAllAssignments(); syncUI();
+  };
+  if(q.group!==p.group){ appAlert('只能与「同组别、同性别」的球员锁定室友。'); syncUI(); return; }
+  if(!housedFree(p.id,currentDate) || !housedFree(q.id,currentDate)){ appAlert('其中一方已失去住房资格，无法锁定室友（已失去资格者只能付费续住单间）。'); syncUI(); return; }
+  if(q.roommateId!=null && q.roommateId!==p.id){
+    const old=getPlayer(q.roommateId);
+    appConfirm(q.name+' 当前已与「'+(old?old.name:'他人')+'」锁定室友。\n改为与你同房后，'+(old?old.name:'对方')+' 将解除锁定并重新参与拼房。\n\n确定继续？').then(ok=>{
+      if(ok) proceed();
+      else syncUI();
+    });
+  }else{
+    proceed();
+  }
+}
+
+// ==================== 对阵图渲染 ====================
+function renderBracket(){
+  const kt=document.getElementById('kindTabs'); kt.innerHTML='';
+  const gt0=document.getElementById('groupTabs'); if(gt0) gt0.innerHTML='';
+  if(!players || !players.length){
+    const meta0=document.getElementById('bracketMeta'); if(meta0) meta0.innerHTML='';
+    const area0=document.getElementById('bracketArea');
+    if(area0) area0.innerHTML='<div style="padding:24px;color:var(--hint)">尚未导入选手名单，暂无签表数据。请先点击页头「导入名单(.xls)」。</div>';
+    return;
+  }
+  KINDS.forEach(k=>{
+    const el=document.createElement('button');
+    el.className='bracket-tab'+(k===currentKind?' active':'');
+    el.textContent=KIND_NAMES[k];
+    el.onclick=()=>{ currentKind=k; renderBracket(); };
+    kt.appendChild(el);
+  });
+  const keys=drawKeysFor(currentKind);
+  if(!keys.includes(currentGroup)) currentGroup=keys[0];
+  const gt=document.getElementById('groupTabs'); gt.innerHTML='';
+  keys.forEach(g=>{
+    const n=entrantList(currentKind,g).length;
+    const el=document.createElement('button');
+    el.className='bracket-tab sub'+(g===currentGroup?' active sub':'');
+    el.textContent=`${g}（${n}）`;
+    el.onclick=()=>{ currentGroup=g; renderBracket(); };
+    gt.appendChild(el);
+  });
+  const b=brackets[currentKind]?.[currentGroup];
+  const meta=document.getElementById('bracketMeta');
+  const area=document.getElementById('bracketArea');
+  if(!b){ meta.innerHTML=''; area.innerHTML=`<div style="padding:24px;color:var(--hint)">当前项目暂无${KIND_NAMES[currentKind]}数据${currentKind==='doubles'?'，请在「选手标记」中设置双打搭档':(currentKind==='consol'?' —— 安慰赛仅限「单打第一轮失利」的选手，请先录入单打第一轮结果，再到左侧「安慰赛资格」中报名':'')}。</div>`; return; }
+  const flat=b.rounds.flat();
+  const played=flat.filter(m=>m.winner&&!m.bye).length;
+  const totalM=flat.filter(m=>!m.bye).length;
+  const label = currentKind==='doubles' ? '对' : '人';
+  const cday=currentMatchDate();
+  const nday=nextDateOf(cday);
+  const ndayReady = nday ? dayReady(nday) : false;
+  meta.innerHTML=`
+    <span class="info">比赛日期：<b style="color:var(--blue)">${esc(cday)}</b></span>
+    <span class="info">住宿已生成至：${esc(lastReadyDate())}</span>
+    <span class="info">项目：${esc(currentGroup)}</span>
+    <span class="info">签位：${b.size}</span>
+    <span class="info">参赛：${entrantList(currentKind,currentGroup).length} ${label}</span>
+    <span class="info">已完成：${played} / ${totalM} 场</span>
+    <span class="info">计分：一盘 ${gameRuleForKey(currentGroup)} 局平局决胜 · 无占先</span>
+    ${nday
+      ? `<button class="btn btn-sm" onclick="finishDay()" title="录入的比分都计入 ${cday}；结束后 ${ndayReady?'次日住宿已生成':'自动生成 '+nday+' 的住宿'}">${ndayReady
+          ? `结束 ${esc(cday)} 比赛（${esc(nday)} 住宿已生成）`
+          : `结束 ${esc(cday)} 比赛并生成 ${esc(nday)} 住宿`}</button>`
+      : '<span class="info">赛程已全部结束</span>'}`;
+  area.innerHTML='';
+  b.rounds.forEach((round,r)=>{
+    const col=document.createElement('div'); col.className='bround';
+    const title=document.createElement('div'); title.className='bround-title';
+    title.textContent=b.roundNames[r]+'（'+round.length+'场）';
+    col.appendChild(title);
+    const last=(r===b.rounds.length-1);
+    round.forEach((m,i)=>{
+      const slot=document.createElement('div');
+      slot.className='bslot'+(i%2===0?' even':'')+(last?' last-round':'');
+      slot.style.height=(54*Math.pow(2,r))+'px';
+      slot.appendChild(renderMatch(b,m,r,last));
+      col.appendChild(slot);
+    });
+    area.appendChild(col);
+  });
+}
+// 结束「当前比赛日」的比赛并生成次日住宿。
+// 比赛日由 matchDate 维护（10-02 起，报到日就可能打双打）；不再跟随住宿看板浏览日期。
+function finishDay(){
+  const day = currentMatchDate();
+  if(!day) return;
+  finalizedDays.add(day);     // 次日住宿尚未生成时，这一步会触发生成
+  frozenDays.add(day);        // 历史锁定：本日分配不再被后续重算改写（P2-4）
+  buildAllAssignments();
+  const n=nextDateOf(day);
+  if(n){ setMatchDate(n); currentDate=n; }
+  switchView('housing');
+}
+function renderMatch(b,m,r,isLast){
+  const el=document.createElement('div');
+  const done=!!(m.winner&&!m.bye);
+  el.className='bmatch'+(done?' done':'')+(!isLast?' has-next':'')+(r>0?' has-prev':'');
+  el.onclick=()=>openScore(m);
+  el.title='点击录入比分';
+  if(r===0){
+    const ed=document.createElement('span');
+    ed.className='bedit'; ed.textContent='✎'; ed.title='录入/修改首轮对阵';
+    ed.onclick=(ev)=>{ ev.stopPropagation(); openDraw(m); };
+    el.appendChild(ed);
+  }
+  [0,1].forEach(k=>{
+    const id=(k===0)?m.p1:m.p2;
+    const e=(id!=null)?b.entrantMap[id]:null;
+    const row=document.createElement('div');
+    const isW=done && id!=null && m.winner===id;
+    row.className='bp'+(isW?' win':'')+(!e?' bye':'');
+    if(!e){
+      // 首轮空位才是「轮空」；第二轮及以后空位是「上一轮结果未出」→ 待定
+      const txt = m.bye ? '轮空' : '待定';
+      row.innerHTML=`<span class="nm" style="color:var(--hint)">${txt}</span>`;
+    }else{
+      const seed=(b.seedOf[id]&&b.seedOf[id]<=8)?'['+b.seedOf[id]+']':'';
+      const isWoWin = m.walkover && (k===0 ? m.woWinner===1 : m.woWinner===2);
+      const games = m.walkover
+        ? (isWoWin ? '<span style="font-size:10px;color:var(--teal)">W/O</span>' : '<span style="font-size:10px;color:var(--muted)">退赛</span>')
+        : (m.sets.length ? m.sets.map(s=>{
+            const mine=(k===0)?s[0]:s[1], o=(k===0)?s[1]:s[0];
+            const tb=(s[2]!=null)?`<span class="tb">${(k===0)?s[2]:s[3]}</span>`:'';
+            return `<span${mine>o?' class="win-set"':''}>${mine}</span>${tb}`;
+          }).join('') : '');
+      row.innerHTML=`<span class="seed">${seed}</span><span class="nm">${esc(e.name)}</span><span class="games">${games}</span><span class="tick">${isW?'✓':''}</span>`;
+    }
+    el.appendChild(row);
+  });
+  return el;
+}
+
+// ==================== 比分 ====================
+let scoreMatch=null;
+// 单盘合法性：G 局平局决胜制（G-G 抢七，无占先）
+function validSet(a,b,G){
+  const hi=Math.max(a,b), lo=Math.min(a,b);
+  if(hi===G) return lo<=G-2;                 // 6-0..6-4 / 4-0..4-2
+  if(hi===G+1) return lo===G-1 || lo===G;    // 7-5,7-6 / 5-3,5-4
+  return false;
+}
+// 是否为「平局决胜盘」（盘分 G+1 : G，即 G-G 后抢七）→ 需录入抢七比分
+function isTiebreakSet(a,b,G){
+  if(a==null||b==null) return false;
+  return Math.max(a,b)===G+1 && Math.min(a,b)===G;
+}
+function scoreRowsHtml(sets,G){
+  return [0,1,2].map(si=>{
+    const s=sets[si]||[];
+    const g1=(s[0]!=null?s[0]:''), g2=(s[1]!=null?s[1]:'');
+    const t1=(s[2]!=null?s[2]:''), t2=(s[3]!=null?s[3]:'');
+    const need=isTiebreakSet(s[0],s[1],G);
+    return `<div class="sc-row" id="srow_${si}">
+      <span class="lab">第${si+1}盘</span>
+      <input type="number" min="0" max="9" id="s_${si}_0" value="${g1}" oninput="onScoreInput(${si})">
+      <span class="col">:</span>
+      <input type="number" min="0" max="9" id="s_${si}_1" value="${g2}" oninput="onScoreInput(${si})">
+      <div class="sc-tb ${need?'':'hide'}" id="stb_${si}">
+        <span class="lb">抢七</span>
+        <input type="number" min="0" max="99" id="s_${si}_2" value="${t1}">
+        <span class="lb">:</span>
+        <input type="number" min="0" max="99" id="s_${si}_3" value="${t2}">
+      </div>
+    </div>`;
+  }).join('');
+}
+// 盘分变化时，自动显隐「抢七」录入（不需要时清空，避免残留）
+function onScoreInput(si){
+  const gEl=document.getElementById('score_game'); if(!gEl) return;
+  const G=parseInt(gEl.value);
+  const a=document.getElementById('s_'+si+'_0').value;
+  const b=document.getElementById('s_'+si+'_1').value;
+  const box=document.getElementById('stb_'+si); if(!box) return;
+  const need=(a!==''&&b!=='') && isTiebreakSet(parseInt(a),parseInt(b),G);
+  box.classList.toggle('hide', !need);
+  if(!need){
+    const x=document.getElementById('s_'+si+'_2'), y=document.getElementById('s_'+si+'_3');
+    if(x) x.value=''; if(y) y.value='';
+  }
+}
+function openScore(m){
+  scoreMatch=m;
+  const b=brackets[currentKind][currentGroup];
+  document.getElementById('scoreTitle').textContent=`${currentGroup} · ${KIND_NAMES[currentKind]} · ${b.roundNames[m.r]}　（比赛日 ${currentMatchDate()}）`;
+  const body=document.getElementById('scoreBody');
+  if(m.bye){ body.innerHTML='<div class="hint">该场次为轮空，球员已自动晋级，无需录入比分。</div>'; document.getElementById('scoreModal').classList.add('show'); return; }
+  const e1=m.p1!=null?b.entrantMap[m.p1]:null, e2=m.p2!=null?b.entrantMap[m.p2]:null;
+  if(!e1||!e2){ body.innerHTML='<div class="hint">该场次双方尚未确定（等待上一轮结果），暂无法录入比分。</div>'; document.getElementById('scoreModal').classList.add('show'); return; }
+  const G = m.gameRule || gameRuleForEntrants(e1,e2);
+  const F = m.format || 'one';
+  const sets=(m.sets&&m.sets.length)?m.sets:[[null,null],[null,null],[null,null]];
+  body.innerHTML=`
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:12px;flex-wrap:wrap">
+      <label style="display:flex;align-items:center;gap:6px;margin:0;font-size:12px;color:var(--muted)">赛制
+        <select id="score_format" style="width:auto" onchange="onScoreOpt()">
+          <option value="one" ${F==='one'?'selected':''}>一盘决胜</option>
+          <option value="three" ${F==='three'?'selected':''}>三盘两胜</option>
+        </select></label>
+      <label style="display:flex;align-items:center;gap:6px;margin:0;font-size:12px;color:var(--muted)">每盘局数
+        <select id="score_game" style="width:auto" onchange="onScoreOpt()">
+          <option value="4" ${G===4?'selected':''}>4 局（绿/橙球）</option>
+          <option value="6" ${G===6?'selected':''}>6 局（标球/U12）</option>
+        </select></label>
+      <label class="mark-opt" style="margin-left:auto"><input type="checkbox" id="score_wo" ${m.walkover?'checked':''} onchange="onScoreOpt()">一方退赛/弃权</label>
+    </div>
+    <div class="sc-head">
+      <span class="th l">盘次</span>
+      <span class="th" title="${esc(e1.name)}">${esc(e1.name)}</span>
+      <span></span>
+      <span class="th" title="${esc(e2.name)}">${esc(e2.name)}</span>
+      <span class="th l">平局决胜</span>
+    </div>
+    <div id="score_sets">${scoreRowsHtml(sets,G)}</div>
+    <div id="score_wo_box" class="field" style="display:none;margin-top:12px">
+      <label>胜方（退赛/弃权）</label>
+      <select id="score_wo_winner">
+        <option value="1" ${m.woWinner===1?'selected':''}>${esc(e1.name)}</option>
+        <option value="2" ${m.woWinner===2?'selected':''}>${esc(e2.name)}</option>
+      </select>
+    </div>
+    <div class="score-err" id="score_err"></div>
+    <div class="rule-box" id="score_rule"></div>`;
+  onScoreOpt();
+  document.getElementById('scoreModal').classList.add('show');
+}
+function onScoreOpt(){
+  const F=document.getElementById('score_format').value;
+  const G=parseInt(document.getElementById('score_game').value);
+  const wo=document.getElementById('score_wo').checked;
+  for(let si=0;si<3;si++){
+    const row=document.getElementById('srow_'+si); if(!row) continue;
+    const hide = wo || (F==='one' && si>0);
+    row.style.display = hide?'none':'flex';
+    row.querySelectorAll('input').forEach(i=>{ i.disabled=hide; });
+  }
+  document.getElementById('score_sets').style.display = wo?'none':'block';
+  document.getElementById('score_wo_box').style.display = wo?'block':'none';
+  if(wo){
+    for(let si=0;si<3;si++){ const x=document.getElementById('s_'+si+'_2'), y=document.getElementById('s_'+si+'_3'); if(x)x.value=''; if(y)y.value=''; }
+  }else{
+    for(let si=0;si<3;si++) onScoreInput(si);
+  }
+  const legal = G===4 ? '4-0 / 4-1 / 4-2 / 5-3 / 5-4' : '6-0 / 6-1 / 6-2 / 6-3 / 6-4 / 7-5 / 7-6';
+  document.getElementById('score_rule').innerHTML =
+    `计分规则：一盘 ${G} 局平局决胜制 · 无占先<br>合法盘分：${legal}<br>盘分打成 ${G}:${G} 后进入抢七，须录入抢七比分（先到 7 分且净胜 2 分）<br>赛制：${F==='one'?'一盘决胜':'三盘两胜（先胜 2 盘）'}　|　胜方自动晋级，负方按所参加项目记录淘汰`;
+}
+function closeScore(){ document.getElementById('scoreModal').classList.remove('show'); scoreMatch=null; }
+function saveScore(){
+  if(!scoreMatch||scoreMatch.bye) return;
+  const b=brackets[currentKind][currentGroup];
+  if(!b.entrantMap[scoreMatch.p1]||!b.entrantMap[scoreMatch.p2]){ appAlert('双方尚未确定'); return; }
+  const err=document.getElementById('score_err');
+  const F=document.getElementById('score_format').value;
+  const G=parseInt(document.getElementById('score_game').value);
+  const wo=document.getElementById('score_wo').checked;
+  let winner=null, sets=[];
+  if(wo){
+    const w=parseInt(document.getElementById('score_wo_winner').value);
+    winner = w===1 ? scoreMatch.p1 : scoreMatch.p2;
+  }else{
+    const read=[];
+    for(let si=0;si<3;si++){
+      const a=document.getElementById('s_'+si+'_0').value;
+      const c=document.getElementById('s_'+si+'_1').value;
+      if(a===''&&c===''){ read.push(null); continue; }
+      if(a===''||c===''){ err.textContent=`第${si+1}盘比分填写不完整`; return; }
+      const ta=document.getElementById('s_'+si+'_2').value;
+      const tc=document.getElementById('s_'+si+'_3').value;
+      read.push([parseInt(a),parseInt(c),(ta===''?null:parseInt(ta)),(tc===''?null:parseInt(tc))]);
+    }
+    if(F==='one'){
+      if(read[1]||read[2]){ err.textContent='一盘决胜只需填写第 1 盘比分'; return; }
+      if(!read[0]){ err.textContent='请填写第 1 盘比分'; return; }
+      sets=[read[0]];
+    }else{
+      if(!read[0]||!read[1]){ err.textContent='三盘两胜至少填写前 2 盘'; return; }
+      sets=[read[0],read[1]]; if(read[2]) sets.push(read[2]);
+    }
+    for(let i=0;i<sets.length;i++){
+      if(!validSet(sets[i][0],sets[i][1],G)){
+        err.textContent=`第${i+1}盘 ${sets[i][0]}:${sets[i][1]} 不符合 ${G} 局平局决胜制`;
+        return;
+      }
+      if(isTiebreakSet(sets[i][0],sets[i][1],G)){
+        const tb1=sets[i][2], tb2=sets[i][3];
+        if(tb1==null||tb2==null){
+          err.textContent=`第${i+1}盘 ${sets[i][0]}:${sets[i][1]} 为平局决胜（${G}-${G} 后抢七），请录入抢七比分`;
+          return;
+        }
+        const hi=Math.max(tb1,tb2), lo=Math.min(tb1,tb2);
+        if(hi<7 || hi-lo<2){
+          err.textContent=`第${i+1}盘抢七比分 ${tb1}:${tb2} 不合法（先到 7 分且净胜 2 分）`;
+          return;
+        }
+        if((sets[i][0]>sets[i][1]) !== (tb1>tb2)){
+          err.textContent=`第${i+1}盘抢七胜方与盘分胜方不一致`;
+          return;
+        }
+      }else{
+        sets[i]=[sets[i][0],sets[i][1]];     // 非平局决胜盘：不保留抢七字段
+      }
+    }
+    let w1=0,w2=0; sets.forEach(s=>{ if(s[0]>s[1])w1++; else w2++; });
+    if(F==='three'){
+      if(sets.length===2 && w1!==2 && w2!==2){ err.textContent='第 1、2 盘各胜一盘，请补录第 3 盘'; return; }
+      if(sets.length===3){
+        const sameWinner = (sets[0][0]>sets[0][1]) === (sets[1][0]>sets[1][1]);
+        if(sameWinner){ err.textContent='前两盘已由同一人胜出，不应有第 3 盘'; return; }
+        if(!((w1===2&&w2===1)||(w1===1&&w2===2))){ err.textContent='三盘比分须为 2:1'; return; }
+      }
+    }
+    winner = w1>w2 ? scoreMatch.p1 : scoreMatch.p2;
+  }
+  scoreMatch.sets=sets;
+  scoreMatch.walkover=wo;
+  scoreMatch.woWinner = wo ? (winner===scoreMatch.p1?1:2) : null;
+  scoreMatch.winner=winner; scoreMatch.date=currentMatchDate(); scoreMatch.bye=false;
+  scoreMatch.gameRule=G; scoreMatch.format=F;
+  propagate(b,scoreMatch.r,scoreMatch.i,winner);
+  recomputeEliminations(); buildAllAssignments(); closeScore(); render();
+}
+function clearScore(){
+  if(!scoreMatch||scoreMatch.bye) return;
+  const b=brackets[currentKind][currentGroup];
+  scoreMatch.sets=[]; scoreMatch.winner=null; scoreMatch.date=null;
+  scoreMatch.walkover=false; scoreMatch.woWinner=null;
+  clearDownstream(b,scoreMatch.r,scoreMatch.i);
+  recomputeEliminations(); buildAllAssignments(); closeScore(); render();
+}
+
+// ==================== 首轮对阵录入 ====================
+let drawMatch=null, drawEntrants=[], drawSel={p1:null,p2:null};
+function openDraw(m){
+  drawMatch=m;
+  const b=brackets[currentKind][currentGroup];
+  drawEntrants=Object.values(b.entrantMap);
+  drawSel={ p1:(m.p1!=null?m.p1:null), p2:(m.p2!=null?m.p2:null) };
+  document.getElementById('drawTitle').textContent=`录入首轮对阵 · ${currentGroup} ${KIND_NAMES[currentKind]}`;
+  const nm=id=> id==null ? '' : (b.entrantMap[id]?.name||'');
+  document.getElementById('drawBody').innerHTML=`
+    <div class="field"><label>上方球员（输入姓名即可搜索）</label>
+      <div class="combo">
+        <input type="text" id="draw_i_p1" placeholder="输入姓名搜索，留空表示轮空" autocomplete="off"
+          value="${esc(nm(m.p1))}" oninput="drawFilter('p1')" onfocus="drawFilter('p1')" onblur="drawBlur('p1')">
+        <div class="combo-list" id="draw_l_p1"></div>
+      </div>
+    </div>
+    <div class="field"><label>下方球员（输入姓名即可搜索）</label>
+      <div class="combo">
+        <input type="text" id="draw_i_p2" placeholder="输入姓名搜索，留空表示轮空" autocomplete="off"
+          value="${esc(nm(m.p2))}" oninput="drawFilter('p2')" onfocus="drawFilter('p2')" onblur="drawBlur('p2')">
+        <div class="combo-list" id="draw_l_p2"></div>
+      </div>
+    </div>
+    <div class="hint">按线下抽签结果填入；留空表示该位为「轮空」。保存后将重算该签表后续轮次。</div>`;
+  document.getElementById('drawModal').classList.add('show');
+}
+function drawFilter(side){
+  const kw=document.getElementById('draw_i_'+side).value.trim();
+  const list=document.getElementById('draw_l_'+side);
+  const sel=drawSel[side];
+  const items=drawEntrants.filter(e=>!kw || e.name.includes(kw));
+  let html=`<div class="combo-item ${sel==null?'sel':''}" onmousedown="drawPick('${side}',-1)">（轮空：该位无对手）</div>`;
+  html+=items.map(e=>`<div class="combo-item ${sel===e.id?'sel':''}" onmousedown="drawPick('${side}',${drawEntrants.indexOf(e)})">${esc(e.name)}</div>`).join('');
+  list.innerHTML=html;
+  list.classList.add('show');
+}
+function drawBlur(side){ setTimeout(()=>{ const l=document.getElementById('draw_l_'+side); if(l) l.classList.remove('show'); },180); }
+function drawPick(side,idx){
+  if(idx<0){ drawSel[side]=null; document.getElementById('draw_i_'+side).value=''; }
+  else { const e=drawEntrants[idx]; if(!e) return; drawSel[side]=e.id; document.getElementById('draw_i_'+side).value=e.name; }
+  const l=document.getElementById('draw_l_'+side); if(l) l.classList.remove('show');
+}
+function closeDraw(){ document.getElementById('drawModal').classList.remove('show'); drawMatch=null; }
+function saveDraw(){
+  if(!drawMatch) return;
+  const b=brackets[currentKind][currentGroup];
+  if(drawSel.p1!=null && drawSel.p1===drawSel.p2){ appAlert('同一位球员不能同时占据上下两个位置'); return; }
+  // P1-2：同一参赛者不得出现在其它首轮场次
+  const conflicts=[];
+  b.rounds[0].forEach((m,i)=>{
+    if(m===drawMatch) return;
+    [m.p1,m.p2].forEach(id=>{
+      if(id!=null && (id===drawSel.p1 || id===drawSel.p2)){
+        conflicts.push('· '+(b.entrantMap[id]?.name||id)+' 已安排在「'+b.roundNames[0]+'」第 '+(i+1)+' 场');
+      }
+    });
+  });
+  if(conflicts.length){ appAlert('同一名球员不能出现在多场对阵中，请先调整：\n\n'+conflicts.join('\n')); return; }
+  // 编辑变动 → 清除本场旧结果
+  drawMatch.sets=[]; drawMatch.winner=null; drawMatch.date=null; drawMatch.bye=false;
+  drawMatch.walkover=false; drawMatch.woWinner=null;
+  drawMatch.p1=drawSel.p1; drawMatch.p2=drawSel.p2;
+  refreshRound0(b);
+  recomputeEliminations(); buildAllAssignments(); closeDraw(); render();
+  // 完整性提示（不阻断）
+  const placed=new Set();
+  b.rounds[0].forEach(m=>{ if(m.p1!=null) placed.add(m.p1); if(m.p2!=null) placed.add(m.p2); });
+  const missing=Object.values(b.entrantMap).filter(e=>!placed.has(e.id));
+  if(missing.length){
+    setTimeout(()=>{ appAlert('提示：该签表还有 '+missing.length+' 名参赛者未安排对阵（'
+      +missing.slice(0,5).map(e=>e.name).join('、')+(missing.length>5?' 等':'')+'）。若线下抽签尚未完成可忽略。').catch(()=>{}); }, 60);
+  }
+}
+
+// ==================== 性别补全（导入时性别列为空） ====================
+let genderQueue=[], genderSel={};
+function openGenderModal(ids){
+  const list = (ids && ids.length) ? ids.slice() : players.filter(p=>!p.gender).map(p=>p.id);
+  genderQueue = list.filter(pid=>getPlayer(pid));
+  if(!genderQueue.length){ appAlert('当前没有需要补全性别的选手。'); return; }
+  genderSel={};
+  genderQueue.forEach(pid=>{ genderSel[pid]=null; });
+  renderGenderList();
+  document.getElementById('genderModal').classList.add('show');
+}
+function closeGenderModal(){ document.getElementById('genderModal').classList.remove('show'); updateGenderBtn(); }
+function renderGenderList(){
+  const wrap=document.getElementById('genderList'); if(!wrap) return;
+  wrap.innerHTML = genderQueue.map(pid=>{
+    const p=getPlayer(pid); if(!p) return '';
+    const g=genderSel[pid];
+    return `<div class="mark-row">
+      <div class="who"><span class="nm">${esc(p.name)}</span>
+        <span class="mt">${esc(p.project||p.group)}${p.idNumber?tailHtml(p):''}</span></div>
+      <div class="opts">
+        <label class="mark-opt"><input type="radio" name="g_${pid}" ${g==='男'?'checked':''} onchange="setGenderSel(${pid},'男')">男</label>
+        <label class="mark-opt"><input type="radio" name="g_${pid}" ${g==='女'?'checked':''} onchange="setGenderSel(${pid},'女')">女</label>
+      </div>
+    </div>`;
+  }).join('');
+  const all = genderQueue.every(pid=>genderSel[pid]);
+  const btn=document.getElementById('genderSaveBtn');
+  if(btn){ btn.disabled=!all; btn.textContent = all ? '确认并重新分房' : '请为全部选手选择性别'; }
+}
+function setGenderSel(pid,v){ genderSel[pid]=v; renderGenderList(); }
+function saveGenders(){
+  let n=0;
+  genderQueue.forEach(pid=>{
+    const p=getPlayer(pid), g=genderSel[pid];
+    if(p && g){ p.gender=g; p.group=groupKey(p.ageGroup,g); n++; }
+  });
+  closeGenderModal();
+  resetAllState();      // 性别决定住宿分组 → 重建房间、签表与拼房
+  appAlert('已为 '+n+' 名选手补全性别，住宿分组与拼房已重新计算。').then(()=>{
+    // 不通过 window.alert，而用自绘 HTML modal 替代，所以这里的「等用户点确定再开下个 modal」
+    // 不再是必须的；但保留 then() 链接可以让「提示框→接着开双打 modal」的顺序稳定，生产里
+    // 用户先看提示再看到双打 modal，体验一致。
+    if(players.some(p=>doublesIssue(p))) openDoublesModal();
+  });
+}
+
+// ==================== 选手标记 ====================
+function openMarkModal(){ document.getElementById('markSearch').value=''; renderMarkList(); document.getElementById('markModal').classList.add('show'); }function closeMarkModal(){ document.getElementById('markModal').classList.remove('show'); }
+// 选手标记列表可能有数百行；下拉候选延迟到鼠标悬停/聚焦时再生成，
+// 避免一次性塞入上万个 <option>（257 人时 HTML 会从 1.5MB 降到几十 KB）
+function fillLazy(sel){
+  if(!sel || sel.dataset.filled==='1') return;
+  const p=getPlayer(Number(sel.dataset.pid)); if(!p) return;
+  sel.innerHTML = (sel.dataset.lazy==='roommate') ? roommateOptionsHtml(p) : partnerOptionsHtml(p);
+  sel.dataset.filled='1';
+}
+function renderMarkList(){  const kw=document.getElementById('markSearch').value.trim();
+  const list=players.filter(p=>!kw||p.name.includes(kw));
+  const wrap=document.getElementById('markList');
+  if(!list.length){ wrap.innerHTML='<div class="hint">无匹配选手</div>'; return; }
+  wrap.innerHTML=list.map(p=>{
+    const free=housedFree(p.id,currentDate);
+    const elim=!free;
+    const canConsol = p.consol || consolEligible(p.id);
+    const dsIssue = doublesIssue(p);
+    const elig = free ? '' : (renewPlayers.has(p.id)?'（已付费续住）':'（已淘汰）');
+    return `<div class="mark-row" style="align-items:flex-start">
+      <div class="who">
+        <span class="nm">${esc(p.name)}${!p.gender?' <span class="p-tag tag-ask">性别待定</span>':''}${dsIssue?' <span class="p-tag tag-warn">双打</span>':''}</span>
+        <span class="mt">${esc(p.project||p.group)}${tailHtml(p)} ${elig}</span>
+        ${hasRoommate(p)?`<span class="mt">室友：${esc(roommateName(p))}</span>`:''}
+      </div>
+      <div class="opts" style="flex-direction:column;align-items:flex-start;gap:6px">
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+          <label class="mark-opt ${elim?'off':''}" title="${elim?'已淘汰：家长单间已自动取消，不可再选':'家长单间 600元/间·天'}"><input type="checkbox" ${p.parentStay?'checked':''} ${elim?'disabled':''} onchange="toggleParent(${p.id},this.checked)">家长单间</label>
+          <label class="mark-opt" style="gap:5px"><span style="color:var(--muted)">锁定室友</span>
+            <select data-lazy="roommate" data-pid="${p.id}" ${elim?'disabled':''}
+              onmouseenter="fillLazy(this)" onfocus="fillLazy(this)" onchange="(async()=>setRoommate(${p.id},this.value))().catch(()=>{})">
+              <option value="">${hasRoommate(p)?esc(roommateName(p)):'— 不锁定 —'}</option>
+            </select></label>
+          <label class="mark-opt ${free?'off':''}" title="${free?'仍有免费住房资格，无需续住':'付费续住 800元/间·天（单人单间）'}"><input type="checkbox" ${renewPlayers.has(p.id)?'checked':''} ${free?'disabled':''} onchange="toggleRenew(${p.id},this.checked)">付费续住</label>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;width:100%">
+          <label class="mark-opt ${elim?'off':''}" title="双打项目：${esc(doublesProjectOf(p))}${elim?'（已淘汰，不可再报名）':''}"><input type="checkbox" ${p.doubles?'checked':''} ${elim?'disabled':''} onchange="toggleDoubles(${p.id},this.checked)">双打</label>
+          <select data-lazy="partner" data-pid="${p.id}" ${p.doubles?'':'disabled'} style="min-width:200px"
+            onmouseenter="fillLazy(this)" onfocus="fillLazy(this)" onchange="(async()=>setPartner(${p.id},this.value))().catch(()=>{})">
+            <option value="">${partnerNameOf(p)?esc(partnerNameOf(p)):'— 选择搭档 —'}</option>
+          </select>
+          <label class="mark-opt ${canConsol?'':'off'}" title="${esc(consolHint(p))}"><input type="checkbox" ${p.consol?'checked':''} ${canConsol?'':'disabled'} onchange="toggleConsol(${p.id},this.checked)">安慰赛</label>
+          <button class="btn btn-sm" style="border-color:#A32D2D;color:#A32D2D;margin-left:auto" onclick="(async()=>deletePlayer(${p.id}))().catch(()=>{})">删除</button>
+        </div>
+        ${dsIssue?`<div class="hint" style="color:var(--red)">双打待处理：${esc(dsIssue)}</div>`:''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ---------- 球员标记浮层：点击球员名框直接标记 ----------
+let popPid=null, popPos={x:40,y:120}, lastDragEndAt=0, popOpenedAt=0, popOpenedPid=null;
+function openPlayerPop(pid, ev){
+  // 这里刻意不再用 dragPid 做硬门禁：原生拖拽期间浏览器根本不会派发
+  // mousedown/mouseup/click，所以用不到这个判断；而一旦 dragPid 因异常残留，
+  // 硬门禁就会让浮层「永久点不开」。改为只按「刚拖拽完成」的时间窗抑制即可。
+  if(Date.now()-lastDragEndAt<250) return;                  // 刚落位完成后的 250ms 内不弹，避免误触
+  // mouseup 与 click 都会调用本函数，同一名框短时间内只处理一次，避免重复渲染
+  if(popPid===pid && Date.now()-popOpenedAt<400) return;
+  const p=getPlayer(pid); if(!p) return;
+  popPid=pid;
+  const el=document.getElementById('playerPop'); if(!el) return;
+  // 关键：先渲染、量出真实高度，再决定位置。
+  // 旧实现按固定 410px 估算高度并直接 Math.min 夹取，浮层比 410px 高时底部会顶出屏幕且无法滚动。
+  el.style.visibility='hidden';
+  el.style.display='block';
+  el.style.left='0px'; el.style.top='0px';
+  renderPlayerPop();
+  const w=el.offsetWidth||312, h=el.offsetHeight||320;
+  const vw=window.innerWidth, vh=window.innerHeight;
+  let x=(ev && typeof ev.clientX==='number') ? ev.clientX+12 : popPos.x;
+  let y=(ev && typeof ev.clientY==='number') ? ev.clientY-8  : popPos.y;
+  x=Math.max(8, Math.min(x, vw-w-8));
+  y=Math.max(8, Math.min(y, vh-h-8));
+  if(h>vh-16) y=8;                                          // 比视口还高：贴顶显示，靠浮层自身滚动查看全部
+  popPos={x,y};
+  el.style.left=x+'px'; el.style.top=y+'px';
+  el.style.visibility='';
+  popOpenedAt=Date.now(); popOpenedPid=pid;
+}
+// 名框在 mouseup 上再兜一次：原生拖拽会吞掉 mouseup，所以真拖拽不会误弹面板；
+// 而「浏览器把点击识别成微型拖拽、click 被吞掉」「mousedown 被弹窗吞掉」这些情况
+// 也能靠这条路径正常打开。注意不要把「必须捕获到 mousedown」当作前提 ——
+// mousedown 被吞掉往往和 click 被吞掉是同一个原因，否则这条保险形同虚设。
+// 真正的防误弹由 openPlayerPop 里的「刚拖拽完成」时间窗负责。
+function openPlayerPopOnUp(pid, ev){
+  if(ev && typeof ev.button==='number' && ev.button!==0) return;      // 只响应左键
+  if(downPlayerPid!=null && downPlayerPid!==pid) return;              // 按下的是别的名框（属于选择/拖拽动作）
+  // drop 之后浏览器会补发一次 mouseup，且落在被拖拽的球员身上 —— 它不是用户点击。
+  // （正常点击必定先有 mousedown，所以此处 downPlayerPid 为 null 即为补发。）
+  if(downPlayerPid==null && pid===lastDropPid && Date.now()-lastDropAt<1500) return;
+  openPlayerPop(pid, ev);
+}
+function closePlayerPop(){ const el=document.getElementById('playerPop'); if(el) el.style.display='none'; popPid=null; }
+// 单打所处轮次（尽力而为：定位该球员当前未结束的那场）
+function currentRoundLabel(pid){
+  for(const k of Object.keys(brackets.singles)){
+    const b=brackets.singles[k]; if(!b || !b.entrantMap[pid]) continue;
+    for(let r=0;r<b.rounds.length;r++){
+      const m=b.rounds[r].find(x=>x.p1===pid||x.p2===pid);
+      if(!m) return '';
+      if(!m.winner || m.winner!==pid) return b.roundNames[r];
+    }
+  }
+  return '';
+}
+function renderPlayerPop(){
+  const p=getPlayer(popPid); if(!p){ closePlayerPop(); return; }
+  const el=document.getElementById('playerPop'); if(!el) return;
+  const free=housedFree(p.id,currentDate);
+  const renewing=renewPlayers.has(p.id);
+  const canConsol = p.consol || consolEligible(p.id);
+  const dsIssue = doublesIssue(p);
+  const sRound=currentRoundLabel(p.id);
+  const sTxt = singlesElim[p.id]
+      ? ('已淘汰 · '+singlesElim[p.id]+(sRound?'（'+sRound+'）':''))
+      : ('在赛'+(sRound?' · '+sRound:''));
+  const dTxt = !p.doubles ? '未报名'
+      : (doublesElim[p.id] ? ('已淘汰 · '+doublesElim[p.id])
+        : ('在赛 · 搭档 '+(partnerNameOf(p)||'待定')));
+  el.innerHTML=`
+    <div class="pop-head">
+      <div style="min-width:0">
+        <div class="pop-name">${esc(p.name)}${!p.gender?' <span class="p-tag tag-ask">性别待定</span>':''}${dsIssue?' <span class="p-tag tag-warn">双打待处理</span>':''}</div>
+        <div class="pop-sub">${esc(p.group)}${p.ballType?' · '+esc(p.ballType):''}${tailHtml(p)}</div>
+      </div>
+      <span class="pop-close" onclick="closePlayerPop()" title="关闭">✕</span>
+    </div>
+    <div class="pop-sec">
+      <div class="lbl">比赛情况</div>
+      <div class="pop-line"><span>单打</span><b>${esc(sTxt)}</b></div>
+      <div class="pop-line"><span>双打</span><b>${esc(dTxt)}</b></div>
+      ${dsIssue?`<div class="pop-hint" style="color:var(--red)">双打待处理：${esc(dsIssue)}</div>`:''}
+      <div class="pop-line"><span>安慰赛</span><b>${p.consol?('已报名'+(p.consolProject?' · '+esc(p.consolProject):'')):(consolEligible(p.id)?'有资格 · 未报名':'无资格')}</b></div>
+      <div class="pop-line"><span>住房</span><b>${free?'具备资格':(renewing?'已付费续住 · 单人单间':'已失去资格')}</b></div>
+      <div class="pop-line"><span>室友</span><b>${hasRoommate(p)?esc(roommateName(p))+'（已锁定）':'未锁定'}</b></div>
+    </div>
+    <div class="pop-sec">
+      <div class="lbl">住房安排</div>
+      <label class="pop-opt ${free?'':'off'}"><input type="checkbox" ${p.parentStay?'checked':''} ${free?'':'disabled'} onchange="toggleParent(${p.id},this.checked)">家长单间（600元/间·天）</label>
+      ${free?'':'<div class="pop-hint">已淘汰：家长单间已自动取消。</div>'}
+      <div class="pop-opt ${free?'':'off'}"><span style="font-size:12px;color:var(--muted);white-space:nowrap">锁定室友</span>
+        <select ${free?'':'disabled'} onchange="(async()=>setRoommate(${p.id},this.value))().catch(()=>{})">${roommateOptionsHtml(p)}</select></div>
+      <div class="pop-hint">锁定后两人固定同房；任一方失去住房资格会自动解锁。锁定 / 解锁后立即重新分房。</div>
+      <label class="pop-opt ${free?'off':''}"><input type="checkbox" ${renewing?'checked':''} ${free?'':'disabled'} onchange="toggleRenew(${p.id},this.checked)">付费续住（800元/间·天，单人单间）</label>
+    </div>
+    <div class="pop-sec">
+      <div class="lbl">赛事报名</div>
+      <label class="pop-opt ${free?'':'off'}"><input type="checkbox" ${p.doubles?'checked':''} ${free?'':'disabled'} onchange="toggleDoubles(${p.id},this.checked)">参加双打</label>
+      ${p.doubles?`<div class="pop-opt"><span style="font-size:12px;color:var(--muted);white-space:nowrap">双打搭档</span><select onchange="(async()=>setPartner(${p.id},this.value))().catch(()=>{})">${partnerOptionsHtml(p)}</select></div>`:''}
+      <label class="pop-opt ${canConsol?'':'off'}"><input type="checkbox" ${p.consol?'checked':''} ${canConsol?'':'disabled'} onchange="toggleConsol(${p.id},this.checked)">参加安慰赛</label>
+      ${canConsol?'':'<div class="pop-hint">'+esc(consolHint(p))+'</div>'}
+    </div>
+    <div class="pop-sec" style="display:flex;justify-content:flex-end">
+      <button class="btn btn-sm" style="border-color:#A32D2D;color:#A32D2D" onclick="(async()=>deletePlayer(${p.id}))().catch(()=>{})">删除该选手</button>
+    </div>`;
+}
+
+function toggleParent(pid,on){
+  const p=getPlayer(pid); if(!p)return;
+  if(on && !housedFree(p.id,currentDate)){ appAlert('该球员单打双打均已结束（已失去住房资格），不能再选家长单间。').catch(()=>{}); syncUI(); return; }
+  p.parentStay=on; syncLockedRooms(); buildAllAssignments(); syncUI();
+}
+function toggleDoubles(pid,on){
+  const p=getPlayer(pid); if(!p)return;
+  if(on && !p.doubles && !housedFree(p.id,currentDate)){ appAlert('该球员已失去住房资格，不能再新增双打报名。').catch(()=>{}); syncUI(); return; }
+  p.doubles=on; if(!on){ unlinkDoubles(pid); p.doublesProject=null; }
+  rebuildKind('doubles'); recomputeEliminations(); buildAllAssignments(); syncUI();
+}
+// 解除双打搭档关系（双向）
+function unlinkDoubles(pid){
+  const p=getPlayer(pid); if(!p) return;
+  const q=partnerPlayerOf(p);
+  if(q && (q.doublesPartnerId===p.id || q.doublesPartner===p.name)){
+    q.doublesPartner=null; q.doublesPartnerId=null;
+  }else if(p.doublesPartner){
+    // 姓名无法唯一定位时，按“互相指向”清理
+    players.forEach(x=>{ if(x.id!==pid && x.name===p.doublesPartner && x.doublesPartner===p.name){ x.doublesPartner=null; x.doublesPartnerId=null; } });
+  }
+  p.doublesPartner=null; p.doublesPartnerId=null;
+}
+function setPartner(pid,val){
+  const p=getPlayer(pid); if(!p) return;
+  const raw=(val==null?'':String(val)).trim();
+  if(!raw){ unlinkDoubles(pid); rebuildKind('doubles'); recomputeEliminations(); buildAllAssignments(); syncUI(); return; }
+  // 下拉传的是球员 id；也兼容外部/旧代码传姓名
+  let q=null;
+  if(/^\d+$/.test(raw)){
+    q=getPlayer(Number(raw));
+    if(!q){ appAlert('找不到该球员（可能已被删除）。'); syncUI(); return; }
+  }else{
+    const cands=players.filter(x=>x.id!==pid && x.name===raw);
+    if(!cands.length){ appAlert('找不到搭档「'+raw+'」'); syncUI(); return; }
+    if(cands.length>1){ appAlert('名单中有 '+cands.length+' 位「'+raw+'」，无法确定是哪一位。\n请改用下拉列表选择具体球员（重名者会带身份证后四位）。'); syncUI(); return; }
+    q=cands[0];
+  }
+  if(q.id===p.id){ appAlert('不能选择自己作为搭档。'); syncUI(); return; }
+  // 双打以「项目」为准（U10 不分性别，跨住宿组组队是允许的），只校验同一双打项目
+  if(doublesProjectOf(q)!==doublesProjectOf(p)){ appAlert('双打搭档必须属于同一双打项目（'+doublesProjectOf(p)+'）。'); syncUI(); return; }
+  const qPartner=partnerPlayerOf(q);
+  const doLink = ()=>{
+    unlinkDoubles(pid);
+    if(qPartner && qPartner.id!==p.id){ qPartner.doublesPartner=null; qPartner.doublesPartnerId=null; }
+    p.doubles=true; q.doubles=true;
+    // 姓名用于展示/兼容旧逻辑；id 用于精确匹配（重名也不会配错人）
+    p.doublesPartner=q.name; p.doublesPartnerId=q.id;
+    q.doublesPartner=p.name; q.doublesPartnerId=p.id;
+    rebuildKind('doubles'); recomputeEliminations(); buildAllAssignments(); syncUI();
+  };
+  if(qPartner && qPartner.id!==p.id){
+    appConfirm(q.name+' 当前已与「'+qPartner.name+'」组队。\n\n改与你搭档后，「'+qPartner.name+'」将变成「待定」，需要重新选择搭档。\n\n确定继续？').then(ok=>{
+      if(ok) doLink();
+      else syncUI();
+    });
+  }else{
+    doLink();
+  }
+}
+function toggleConsol(pid,on){
+  const p=getPlayer(pid); if(!p)return;
+  if(on && !p.consol && !consolEligible(pid)){
+    appAlert('安慰赛报名资格：仅限「单打第一轮失利」的选手。\n'+consolHint(p));
+    syncUI(); return;
+  }
+  p.consol=on;
+  p.consolProject = on ? consolProjectOf(p) : null;
+  rebuildKind('consol'); syncUI();
+}
+// 把当前所有有资格者一键报名
+function signAllConsol(){
+  let n=0;
+  players.forEach(p=>{ if(!p.consol && consolEligible(p.id)){ p.consol=true; p.consolProject=consolProjectOf(p); n++; } });
+  if(!n){ appAlert('当前没有可报名（有资格且未报名）的球员。'); return; }
+  rebuildKind('consol'); syncUI();
+}
+function toggleRenew(pid,on){ if(on) renewPlayers.add(pid); else renewPlayers.delete(pid); buildAllAssignments(); syncUI(); }
+
+// ==================== 添加 / 删除选手 ====================
+function openAddModal(){
+  const sel=document.getElementById('add_project');
+  if(sel) sel.innerHTML=drawKeysFor('singles').map(k=>`<option value="${esc(k)}">${esc(k)}</option>`).join('');
+  ['add_name','add_id','add_phone'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
+  const g=document.getElementById('add_gender'); if(g) g.value='男';
+  const err=document.getElementById('add_err'); if(err) err.textContent='';
+  document.getElementById('addModal').classList.add('show');
+}
+function closeAddModal(){ document.getElementById('addModal').classList.remove('show'); }
+function saveNewPlayer(){
+  const name=document.getElementById('add_name').value.trim();
+  const gender=document.getElementById('add_gender').value;
+  const proj=document.getElementById('add_project').value;
+  const idn=document.getElementById('add_id').value.trim();
+  const phone=document.getElementById('add_phone').value.trim();
+  const err=document.getElementById('add_err');
+  if(!name){ err.textContent='请填写姓名'; return; }
+  if(!proj){ err.textContent='请选择参赛项目'; return; }
+  if(idn && players.some(p=>p.idNumber===idn)){ err.textContent='该身份证号已存在于名单中'; return; }
+  const pj=parseProjectName(proj);
+  const p={ id:nextId++, name:name, gender:gender, ageGroup:pj.age, ballType:pj.ball,
+    project:proj, group:groupKey(pj.age,gender), idNumber:idn, phone:phone, birth:'',
+    parentStay:false, doubles:false, doublesPartner:null, doublesPartnerId:null, dblTeam:'', doublesProject:null,
+    consol:false, consolProject:null, roommateId:null, added:true };
+  players.push(p);
+  closeAddModal();
+  KINDS.forEach(k=>rebuildKind(k));
+  recomputeEliminations(); buildAllAssignments(); syncUI();
+  appAlert('已添加选手：'+name+'（'+p.group+' · '+proj+'）\n住宿与签表已重新计算。');
+}
+function deletePlayer(pid){
+  const p=getPlayer(pid); if(!p) return;
+  appConfirm('确定删除选手「'+p.name+'」（'+p.group+'）？\n\n他的报名、标记、住房记录都会一并移除，且不可恢复。', {danger:true}).then(ok=>{
+    if(!ok) return;
+    removePlayerById(pid);
+  });
+}
+function removePlayerById(pid){
+  const p=getPlayer(pid); if(!p) return;
+  unlinkRoommate(pid);
+  unlinkDoubles(pid);
+  const wasParent=p.parentStay;
+  players = players.filter(x=>x.id!==pid);
+  renewPlayers.delete(pid);
+  Object.keys(manualPins).forEach(d=>{ if(manualPins[d]) delete manualPins[d][pid]; });
+  if(wasParent) syncLockedRooms();
+  KINDS.forEach(k=>rebuildKind(k));
+  recomputeEliminations(); buildAllAssignments();
+  if(popPid===pid) closePlayerPop();
+  syncUI();
+}
+
+// ==================== 双打搭档待处理 ====================
+// ---------- 双打搭档待处理：先选择（暂存），再点「确定」应用 ----------
+let draftPartners = {};   // pid(字符串) -> 搭档姓名；'' 表示改为「待定」
+function openDoublesModal(){
+  draftPartners = {};
+  renderDoublesList();
+  document.getElementById('doublesModal').classList.add('show');
+}
+function closeDoublesModal(){
+  draftPartners = {};
+  document.getElementById('doublesModal').classList.remove('show');
+  updateGenderBtn();
+}
+// 暂存某人的搭档选择（不写数据，等「确定」）
+function stagePartner(pid, name){
+  draftPartners[String(pid)] = name || '';
+  renderDoublesList();
+}
+// 一次配对会让两个人同时不再有问题（A 选了 B ⇔ B 的搭档就是 A），
+// 把已经不再有问题的暂存项一并清掉，避免留下过期的「待确定」。
+function pruneResolvedDrafts(){
+  Object.keys(draftPartners).forEach(k=>{
+    const q=getPlayer(Number(k));
+    if(!q || doublesIssue(q)==='') delete draftPartners[k];
+  });
+}
+// 应用某人的选择；silent=true 时不重绘本列表/弹提示（供「全部确定」批量调用）
+function applyDoublesRow(pid, silent){
+  const key=String(pid);
+  if(!Object.prototype.hasOwnProperty.call(draftPartners, key)){
+    if(!silent){ const q=getPlayer(pid); appAlert('请先在上方为「'+(q?q.name:'该球员')+'」选择搭档，再点击「确定」。').catch(()=>{}); }
+    return false;
+  }
+  const p=getPlayer(pid); if(!p) return false;
+  setPartner(pid, draftPartners[key]);
+  const now=getPlayer(pid);
+  const resolved = !!(now && doublesIssue(now)==='');
+  if(resolved) delete draftPartners[key];
+  pruneResolvedDrafts();
+  if(!silent) renderDoublesList();
+  return resolved;
+}
+function applyAllDoubles(){
+  const keys=Object.keys(draftPartners);
+  if(!keys.length){ appAlert('尚未选择任何搭档。\n请先在上方为需要处理的球员选择搭档，再点击「全部确定」。'); return; }
+  let ok=0;
+  keys.forEach(k=>{ if(applyDoublesRow(Number(k), true)) ok++; });
+  renderDoublesList();
+  const left=players.filter(p=>doublesIssue(p)).length;
+  if(!left){ appAlert('双打搭档问题已全部处理完成。'); closeDoublesModal(); return; }
+  appAlert('已处理 '+ok+' 项，仍有 '+left+' 项待处理。');
+}
+// 取消某人的双打报名（导入的队伍人数异常时，多余的人通常这样处理）
+function cancelDoublesRow(pid){
+  const p=getPlayer(pid); if(!p) return;
+  const q=partnerPlayerOf(p);
+  const extra = q ? '\n其搭档「'+q.name+'」会变成「待定」，需要重新选择搭档。' : '';
+  appConfirm('将「'+p.name+'」移出双打签表（该球员不参加双打）？'+extra).then(ok=>{
+    if(!ok) return;
+    delete draftPartners[String(pid)];
+    // 取消双打后，别人指向他的暂存选择就失效了，一并清掉
+    Object.keys(draftPartners).forEach(k=>{ if(String(draftPartners[k])===String(pid)) delete draftPartners[k]; });
+    toggleDoubles(pid, false);      // 内部：unlinkDoubles + 重建双打签表 + syncUI
+  });
+}
+function renderDoublesList(){
+  const wrap=document.getElementById('doublesList'); if(!wrap) return;
+  const list=players.filter(p=>doublesIssue(p));
+  // 谁已经被「别人的暂存选择」选为搭档：给 A 选了同队的 B 之后，B 的搭档就是 A，
+  // 点一次「确定」会同时解决 A、B 两项，所以 B 这一行不该再让用户重复选一遍。
+  const stagedTargets={};
+  list.forEach(x=>{
+    const k=String(x.id);
+    if(!Object.prototype.hasOwnProperty.call(draftPartners, k)) return;
+    const v=String(draftPartners[k]||'');
+    if(v && !stagedTargets[v]) stagedTargets[v]=x;
+  });
+  const solvedByStage = p => !!stagedTargets[String(p.id)];
+  const needCount = list.filter(p=>!solvedByStage(p)).length;
+  const cnt=document.getElementById('doublesCount');
+  if(cnt) cnt.textContent = !list.length ? '' :
+    (needCount
+      ? ('待处理 '+needCount+' 项' + (list.length>needCount ? '（另有 '+(list.length-needCount)+' 项已被选定，待确定）' : ''))
+      : '已全部选定，请点「确定」应用');
+  const applyAll=document.getElementById('doublesApplyAll');
+  if(applyAll){
+    const stagedN=list.filter(p=>Object.prototype.hasOwnProperty.call(draftPartners, String(p.id))).length;
+    applyAll.disabled = !stagedN;
+    applyAll.textContent = stagedN ? ('全部确定('+stagedN+')') : '全部确定';
+    applyAll.title = stagedN ? ('应用所选 '+stagedN+' 项') : '请先为球员选择搭档';
+  }
+  if(!list.length){
+    wrap.innerHTML='<div class="hint">当前没有需要处理的双打搭档问题。</div>';
+    return;
+  }
+  const keepTop=wrap.scrollTop;
+  wrap.innerHTML=list.map(p=>{
+    const key=String(p.id);
+    const staged=Object.prototype.hasOwnProperty.call(draftPartners, key);
+    const by=stagedTargets[key];
+    const cur=staged ? draftPartners[key] : (partnerAmbiguous(p) ? '' : (partnerIdOf(p) ?? ''));
+    const tn=teamSizeOf(p);
+    const teamLine = (p.dblTeam && tn!==2)
+      ? `<span class="dbl-team">导入队伍「${esc(p.dblTeam)}」共 ${tn} 人：${teamMembersOf(p).map(x=>esc(x.name)).join('、')}</span>` : '';
+    const whoHtml = `<div class="who">
+        <span class="nm">${esc(p.name)}${nameDup(p)?'·'+esc(p.idNumber.slice(-4)):''}</span>
+        <span class="mt">${esc(p.group)} · ${esc(doublesProjectOf(p))}</span>
+      </div>`;
+    // 已被别人选定为搭档 → 只提示，不再要求选人（点「确定」时一并生效）
+    if(by){
+      return `<div class="mark-row solved" style="align-items:flex-start">
+        ${whoHtml}
+        <div class="opts" style="flex-direction:column;align-items:stretch;gap:5px;flex:1">
+          <span class="dbl-issue">${esc(doublesIssue(p))}</span>
+          ${teamLine}
+          <span class="dbl-staged">已被「${esc(by.name)}」选为搭档 —— 点「确定」后自动生效，<b>这一项不需要再选搭档</b></span>
+          <div class="dbl-pick">
+            <button class="btn btn-sm" onclick="(async()=>cancelDoublesRow(${p.id}))().catch(()=>{})" title="该球员不参加双打，移出双打签表">取消双打</button>
+          </div>
+        </div>
+      </div>`;
+    }
+    return `<div class="mark-row${staged?' dirty':''}" style="align-items:flex-start">
+      ${whoHtml}
+      <div class="opts" style="flex-direction:column;align-items:stretch;gap:5px;flex:1">
+        <span class="dbl-issue">${esc(doublesIssue(p))}</span>
+        ${teamLine}
+        <div class="dbl-pick">
+          <select onchange="stagePartner(${p.id},this.value)" style="flex:1;min-width:240px">${partnerOptionsHtml(p,cur)}</select>
+          <button class="btn btn-sm${staged?' btn-primary':''}"${staged?'':' disabled'} onclick="applyDoublesRow(${p.id})" title="${staged?'应用该选择':'请先选择搭档'}">确定</button>
+          <button class="btn btn-sm" onclick="(async()=>cancelDoublesRow(${p.id}))().catch(()=>{})" title="该球员不参加双打，移出双打签表">取消双打</button>
+        </div>
+        ${staged?`<span class="dbl-staged">已选择：${cur?(esc((getPlayer(Number(cur))||{}).name||'该球员')):'改为「待定」'} —— 点击「确定」应用</span>`:''}
+      </div>
+    </div>`;
+  }).join('');
+  wrap.scrollTop=keepTop;
+}
+
+// ==================== 其他 ====================
+function autoAssignToday(){
+  if(!dayReady(currentDate)) return;
+  if(frozenDays.has(currentDate)){ appAlert('本日已标记为历史记录（已锁定）。如需重算，请先点击「解除锁定」。'); return; }
+  appConfirm('重跑今日拼房将清除本日的手工调房调整，确定继续？').then(ok=>{
+    if(!ok) return;
+    delete manualPins[currentDate];
+    buildAllAssignments();
+    render();
+  });
+}
+function unfreezeDay(d){ frozenDays.delete(d); buildAllAssignments(); render(); }
+function printAssign(){ window.print(); }
+function exportCSV(){
+  const assign=assignments[currentDate];
+  if(!assign){ appAlert('本日住宿尚未生成'); return; }
+  let csv='\uFEFF房间号,球员1,组别1,性别1,身份证1,电话1,球员2,组别2,性别2,身份证2,电话2,状态\n';
+  rooms.forEach(r=>{
+    const occ=assign[r.id]||[]; const st=roomStates[r.id]?.type;
+    const p1=occ[0]?getPlayer(occ[0]):null, p2=occ[1]?getPlayer(occ[1]):null;
+    let status='正常';
+    if(st==='locked')status='家长单间';
+    else if(occ.some(pid=>!housedFree(pid,currentDate)&&renewPlayers.has(pid)))status='付费续住';
+    else if(occ.length===0)status='空房';
+    else if(occ.length===1)status='落单';
+    csv += [r.label||r.id,
+      p1?p1.name:'',p1?p1.group:'',p1?p1.gender:'',p1?p1.idNumber:'',p1?p1.phone:'',
+      p2?p2.name:'',p2?p2.group:'',p2?p2.gender:'',p2?p2.idNumber:'',p2?p2.phone:'',
+      status].map(csvCell).join(',')+'\n';
+  });
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`住宿分配_${currentDate}.csv`; a.click();
+}
+// CSV 单元格转义：双引号加倍，并对 = + - @ 开头防公式注入（P3-3）
+function csvCell(v){
+  let s=String(v==null?'':v);
+  if(/^[=+\-@\t\r]/.test(s)) s="'"+s;
+  return '"'+s.replace(/"/g,'""')+'"';
+}
+
+// ==================== 持久化（P1-4：刷新/重启不丢数据） ====================
+function snapshot(){
+  return {
+    v:1, savedAt:new Date().toISOString(),
+    players, rooms, roomStates, assignments, singlesElim, doublesElim,
+    renew:[...renewPlayers], finalized:[...finalizedDays], frozen:[...frozenDays],
+    pins:manualPins, nextId, nextRoomNum, brackets,
+    currentDate, currentGroup, currentKind, matchDate
+  };
+}
+function applyState(s){
+  players=s.players; rooms=s.rooms||[]; roomStates=s.roomStates||{};
+  // 迁移：旧版「指定同房队友」用姓名存储（specialPartner）→ 改用球员 id（roommateId）
+  players.forEach(p=>{ if(p.roommateId===undefined) p.roommateId=null; });
+  players.filter(p=>p.roommateId==null && p.specialPartner).forEach(p=>{
+    const q=players.find(x=>x.id!==p.id && x.name===p.specialPartner && x.group===p.group && x.roommateId==null && x.specialPartner===p.name);
+    if(q){ p.roommateId=q.id; q.roommateId=p.id; }
+  });
+  players.forEach(p=>{ delete p.specialPartner; });
+  assignments=s.assignments||{}; singlesElim=s.singlesElim||{}; doublesElim=s.doublesElim||{};
+  renewPlayers=new Set(s.renew||[]); finalizedDays=new Set(s.finalized||[]); frozenDays=new Set(s.frozen||[]);
+  manualPins=s.pins||{}; nextId=s.nextId||(players.length+1); nextRoomNum=s.nextRoomNum||rooms.length;
+  brackets=s.brackets||{};
+  KINDS.forEach(k=>{ if(!brackets[k]) brackets[k]={}; });
+  currentDate=s.currentDate||'10-02'; currentGroup=s.currentGroup||'U10-男';
+  currentKind=s.currentKind||'singles';
+  // 比赛日：旧快照没有该字段时，按已结束的日期推断（最后一个已结束日的次日）
+  if(s.matchDate && getDateIndex(s.matchDate)>=0){ matchDate=s.matchDate; }
+  else{
+    const fin=[...finalizedDays].filter(d=>getDateIndex(d)>=0).sort();
+    const guess = fin.length ? (nextDateOf(fin[fin.length-1]) || fin[fin.length-1]) : DATES[0];
+    matchDate = getDateIndex(guess)>=0 ? guess : DATES[0];
+  }
+}
+function saveState(){
+  try{
+    // 空看板（未导入名单）不写盘，避免用空快照覆盖已有进度
+    if(!players || !players.length){ localStorage.removeItem(LS_KEY); return; }
+    localStorage.setItem(LS_KEY, JSON.stringify(snapshot()));
+    lastSavedAt = new Date();
+    const el=document.getElementById('saveHint');
+    if(el) el.textContent = '进度已保存 '+lastSavedAt.toLocaleTimeString('zh-CN');
+  }catch(e){ /* 存储不可用时静默降级 */ }
+}
+// 把读不出来的原始快照原样留档（覆盖上一份），绝不删除
+function preserveRawSnapshot(raw){
+  try{
+    if(!raw) return;
+    localStorage.setItem(LS_BAK, raw);
+    rescuedRawAt = new Date();
+  }catch(e){ /* 存储写满等极端情况：不阻塞启动 */ }
+}
+// 导出留档的原始数据，便于排查/抢救
+function exportRescueSnapshot(){
+  try{
+    const raw = localStorage.getItem(LS_BAK);
+    if(!raw){ appAlert('没有可导出的原始数据。'); return; }
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([raw], {type:'application/json'}));
+    a.download='看板原始数据_抢救_'+new Date().toISOString().slice(0,10)+'.json';
+    a.click();
+  }catch(e){ appAlert('导出失败：'+e.message); }
+}
+function loadState(){
+  let raw=null;
+  try{ raw=localStorage.getItem(LS_KEY); }catch(e){ return false; }
+  if(!raw) return false;
+  let s=null;
+  try{ s=JSON.parse(raw); }
+  catch(e){ preserveRawSnapshot(raw); return false; }              // JSON 损坏 → 先留档
+  if(!s || !Array.isArray(s.players) || !s.players.length){
+    preserveRawSnapshot(raw);                                       // 结构不对 → 先留档
+    return false;
+  }
+  // 版本号不再作为「拒绝读取」的硬条件：只要名单结构在，就尽力读，避免升级后误判为无数据
+  if(s.v!==1) console.warn('[看板] 本地快照版本为 '+s.v+'，按当前结构尽力读取');
+  try{
+    applyState(s);
+    lastSavedAt = s.savedAt ? new Date(s.savedAt) : new Date();
+    return true;
+  }catch(e){ preserveRawSnapshot(raw); return false; }              // 应用失败 → 先留档
+}
+// 用户显式「清空数据」：两个键一并清除，之后不再提示可抢救
+function clearState(){ try{ localStorage.removeItem(LS_KEY); localStorage.removeItem(LS_BAK); }catch(e){} }
+// 清空看板（初始状态与「清空数据」都走这里）：不预置任何演示数据，必须导入名单才能使用
+function emptyBoard(){
+  players=[]; rooms=[]; roomStates={}; assignments={};
+  singlesElim={}; doublesElim={}; renewPlayers=new Set();
+  finalizedDays=new Set(); frozenDays=new Set(); manualPins={};
+  brackets={ singles:{}, doubles:{}, consol:{} }; doublesTeams={};
+  currentDate='10-02'; currentKind='singles'; currentGroup='U10-男'; currentView='housing';
+  matchDate='10-02';
+  nextId=1; nextRoomNum=0; lastSavedAt=null;
+  render();
+}
+function resetAllData(){
+  appConfirm('确定清空所有数据？\n\n导入的选手名单、比分、标记、调房记录都会被清除（不可恢复）。\n清空后需要重新导入选手名单。', {danger:true}).then(ok=>{
+    if(!ok) return;
+    clearState();
+    emptyBoard();
+  });
+}
+// 独立于浏览器存储的备份：导出 / 导入进度 JSON
+function exportProgress(){
+  try{
+    const blob=new Blob([JSON.stringify(snapshot())], {type:'application/json'});
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);
+    a.download='网球住宿进度_'+new Date().toISOString().slice(0,10)+'.json';
+    a.click();
+  }catch(e){ appAlert('导出进度失败：'+e.message); }
+}
+function importProgress(event){
+  const file=event.target.files[0];
+  if(!file) return;
+  event.target.value='';
+  const reader=new FileReader();
+  reader.onload=function(e){
+    try{
+      const s=JSON.parse(String(e.target.result));
+      // 只校验「是不是本系统的进度备份」这一核心结构，不拿版本号当硬门槛 ——
+      // 否则一旦版本号变化，用户手里唯一的那份备份就再也恢复不了（备份是最后的救命稻草）。
+      if(!s || !Array.isArray(s.players) || !s.players.length) throw new Error('文件格式不正确或不是本系统的进度备份');
+      if(s.v!==1) console.warn('[看板] 备份文件版本为 '+s.v+'，按当前结构尽力读取');
+      appConfirm('导入进度将覆盖当前所有数据，确定继续？', {danger:true}).then(ok=>{
+        if(!ok) return;
+        applyState(s);
+        saveState(); render();
+        appAlert('已恢复进度：'+players.length+' 名选手，当前日期 '+currentDate
+          + (s.savedAt ? '（备份时间 '+new Date(s.savedAt).toLocaleString('zh-CN')+'）' : ''));
+      });
+    }catch(err){ appAlert('导入进度失败：'+err.message); }
+  };
+  reader.readAsText(file);
+}
+
+// ==================== 演示数据 ====================
+const SURNAMES=['王','李','张','刘','陈','杨','黄','赵','吴','周','徐','孙','马','朱','胡','郭','何','林','罗','郑','梁','谢','宋','唐'];
+const GIVEN_M=['子轩','浩然','子涵','一诺','沐宸','俊杰','思远','天佑','铭泽','泽宇','浩宇','宇航','瑞霖','博文','明轩','志强','子睿','宇轩','嘉懿','鸿涛'];
+const GIVEN_F=['雨桐','欣怡','若曦','梓萱','芷晴','诗涵','语嫣','静怡','晨曦','雪婷','佳琪','梦洁','雅婷','丽华','思雨','可欣','欣妍','念慈','诗雨','梦琪'];
+function rand(a,b){return Math.floor(Math.random()*(b-a+1))+a}
+function pick(a){return a[Math.floor(Math.random()*a.length)]}
+function loadDemoData(){
+  players=[]; nextId=1;
+  const cfgs=[['U10','男',42],['U10','女',38],['U12','男',46],['U12','女',42]];
+  const used=new Set();
+  cfgs.forEach(([ag,gd,cnt])=>{
+    const pool=gd==='女'?GIVEN_F:GIVEN_M;
+    for(let i=0;i<cnt;i++){
+      let name; do{ name=pick(SURNAMES)+pick(pool); }while(used.has(name)); used.add(name);
+      const ball = ag==='U12' ? '' : pick(['橙球','绿球','标球']);
+      const project = ag==='U12' ? (gd==='男'?'U12男子单打':'U12女子单打') : ('U10'+ball+'单打(不分性别)');
+      players.push({ id:nextId++, name, gender:gd, ageGroup:ag, ballType:ball, project, group:groupKey(ag,gd),
+        idNumber:String(rand(110101,440301))+String(rand(2013,2017))+String(rand(100000,999999)),
+        phone:'1'+pick(['3','5','7','8','9'])+String(rand(100000000,999999999)),
+        birth:'', parentStay:false, doubles:false, doublesPartner:null, doublesPartnerId:null, dblTeam:'',
+        consol:false, consolProject:null, doublesProject:null, roommateId:null });
+    }
+  });
+  players.forEach((p,i)=>{ if(i%21===0) p.parentStay=true; });          // 演示：家长单间
+  players.forEach((p,i)=>{ if(i%7===0) p.consol=true; });                // 演示：安慰赛
+  // 演示：双打搭档（同一双打项目内两两配对）
+  const byProj={};
+  players.forEach(p=>{ const k=doublesProjectOf(p); (byProj[k] ||= []).push(p); });
+  Object.values(byProj).forEach(list=>{
+    for(let i=0;i+1<list.length;i+=4){
+      list[i].doubles=true; list[i+1].doubles=true;
+      list[i].doublesPartner=list[i+1].name; list[i+1].doublesPartner=list[i].name;
+      list[i].doublesPartnerId=list[i+1].id; list[i+1].doublesPartnerId=list[i].id;
+    }
+  });
+  resetAllState();
+}
+
+// ==================== 初始化 ====================
+// 不预置演示数据：只有在本地存有进度时恢复，否则进入空看板等待导入名单
+(function boot(){
+  if(loadState()){
+    render();
+  }else{
+    emptyBoard();
+    // 仅当「本地确实存过快照、但读不出来」时才提示；正常首次使用不会打扰
+    if(rescuedRawAt){
+      appConfirm('注意：本机上次保存的进度数据无法读取。\n\n' +
+        '它的原始内容已被原样保留，不会被程序删除。\n\n' +
+        '· 如果你点过「备份进度」：关闭本提示后点页头「恢复进度」，载入那份 JSON 即可；\n' +
+        '· 想把这台电脑上的原始数据导出来排查：点「确定」，之后到「下载」文件夹取该文件。').then(go=>{
+        if(go) exportRescueSnapshot();
+      });
+    }
+  }
+})();
+</script>
+</body>
+</html>

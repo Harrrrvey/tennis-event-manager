@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>网球赛事住宿分配系统 · 使用说明</title>
+<style>
+  @page { size: A4 landscape; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+    color: #1f2329; font-size: 10pt; line-height: 1.6;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  h1, h2, h3, h4 { margin: 0; font-weight: 600; line-height: 1.3; }
+  p { margin: 0 0 6pt; }
+  ul, ol { margin: 0 0 6pt; padding-left: 15pt; }
+  li { margin-bottom: 2pt; }
+  b, strong { color: #0C447C; }
+  code {
+    font-family: Consolas, "Courier New", monospace; font-size: 9pt;
+    background: #F1F3F6; border: 1px solid #E1E5EA; border-radius: 3px;
+    padding: 0.3pt 3pt; color: #A32D2D;
+  }
+
+  .page { break-before: page; }
+  .page:first-child { break-before: auto; }
+  .avoid { break-inside: avoid; }
+
+  /* ---------- 封面 ---------- */
+  .cover {
+    height: 168mm; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center;
+  }
+  .cover img.logo { width: 33mm; height: 33mm; border-radius: 7.5mm; }
+  .cover h1 { font-size: 27pt; margin: 9mm 0 3mm; letter-spacing: 1pt; }
+  .cover .sub { font-size: 12pt; color: #185FA5; font-weight: 600; }
+  .cover .meta { margin-top: 8mm; font-size: 10pt; color: #6b7280; line-height: 2; }
+  .cover .rule { width: 46mm; height: 3px; background: #185FA5; border-radius: 2px; margin: 6mm 0; }
+
+  /* ---------- 页眉 ---------- */
+  .ph {
+    display: flex; align-items: baseline; gap: 8pt;
+    border-bottom: 2px solid #185FA5; padding-bottom: 2.4mm; margin-bottom: 4.5mm;
+  }
+  .ph .no {
+    background: #185FA5; color: #fff; font-size: 11pt; font-weight: 700;
+    border-radius: 5px; padding: 1pt 7pt;
+  }
+  .ph h2 { font-size: 15.5pt; }
+  .ph .tail { margin-left: auto; color: #9ca3af; font-size: 8.5pt; }
+
+  /* ---------- 排版 ---------- */
+  .row { display: flex; gap: 7mm; align-items: flex-start; }
+  .col { flex: 1; min-width: 0; }
+  figure { margin: 0; }
+  figure img {
+    width: 100%; display: block; border: 1px solid #D8DEE6;
+    border-radius: 3px; background: #fff;
+  }
+  figcaption { font-size: 8pt; color: #6b7280; margin-top: 2pt; text-align: center; }
+  .shot-zoom img { border-color: #C3CDD9; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+
+  .tip, .warn, .key {
+    border-radius: 5px; padding: 2.4mm 3.4mm; margin: 0 0 3mm;
+    font-size: 9pt; break-inside: avoid;
+  }
+  .tip  { background: #E6F1FB; border-left: 4px solid #185FA5; }
+  .warn { background: #FCEBEB; border-left: 4px solid #A32D2D; }
+  .key  { background: #E1F5EE; border-left: 4px solid #0F6E56; }
+  .tip .t, .warn .t, .key .t { font-weight: 700; margin-right: 3pt; }
+  .tip:last-child, .warn:last-child, .key:last-child { margin-bottom: 0; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 9pt; margin-bottom: 3mm; }
+  th, td { border: 1px solid #DDE3EA; padding: 1.3mm 2.2mm; text-align: left; vertical-align: top; }
+  th { background: #F1F5F9; font-weight: 600; }
+  td.c, th.c { text-align: center; }
+  table:last-child { margin-bottom: 0; }
+
+  .steps { counter-reset: s; list-style: none; padding: 0; margin: 0 0 3mm; }
+  .steps > li { counter-increment: s; position: relative; padding-left: 8mm; margin-bottom: 2mm; }
+  .steps > li::before {
+    content: counter(s); position: absolute; left: 0; top: 0.4mm;
+    width: 5.5mm; height: 5.5mm; border-radius: 50%; background: #185FA5; color: #fff;
+    font-size: 8.5pt; font-weight: 700; display: flex; align-items: center; justify-content: center;
+  }
+  .two { display: flex; gap: 6mm; }
+  .two > div { flex: 1; min-width: 0; }
+
+  .toc { display: flex; flex-wrap: wrap; gap: 2.5mm 7mm; font-size: 9.5pt; }
+  .toc b { color: #185FA5; margin-right: 3pt; }
+  .mini { font-size: 8.5pt; color: #6b7280; }
+  .badge {
+    display: inline-block; background: #E1F5EE; color: #0F6E56; border: 1px solid #0F6E56;
+    border-radius: 999px; padding: 0.3pt 6pt; font-size: 8pt; margin-right: 2pt;
+  }
+  .badge.b2 { background: #EEEDFE; color: #534AB7; border-color: #534AB7; }
+  .badge.b3 { background: #FCEBEB; color: #A32D2D; border-color: #A32D2D; }
+  h3.sec { font-size: 11pt; margin: 0 0 2mm; }
+</style>
+</head>
+<body>
+
+<!-- ============ 封面 ============ -->
+<section class="cover">
+  <img class="logo" src="{{IMG:icon.png}}" alt="">
+  <h1>网球赛事住宿分配系统</h1>
+  <div class="rule"></div>
+  <div class="sub">图文使用说明 · 管理端</div>
+  <div class="meta">
+    2026 中国小网球城市之星挑战赛全国年度总决赛<br>
+    （CTS2000 / CTJ-A1000）　10 月 2 日 — 10 月 7 日 · 大连<br><br>
+    适用版本 v1.0.0　　全 13 章 · 建议先通读第 1—4 章
+  </div>
+</section>
+
+<!-- ============ 01 ============ -->
+<section class="page">
+  <div class="ph"><span class="no">01</span><h2>三分钟上手：整个赛事只需要四步</h2><span class="tail">使用说明</span></div>
+
+  <div class="two">
+    <div>
+      <ol class="steps">
+        <li><b>导入名单</b>：点页头「导入名单(.xls)」，选择组委会下发的选手信息表。系统会自动排房，并提示需要人工确认的地方。</li>
+        <li><b>每天录入成绩</b>：切到「比赛赛程」页，点场次录入比分。系统会自动判定谁被淘汰、谁还有住房资格。</li>
+        <li><b>点「结束当日比赛」</b>：系统自动生成第二天的住宿安排，淘汰的球员次日起不再占房。</li>
+        <li><b>打印 / 导出</b>：每天把「打印分配表」交给酒店前台，或用「导出 CSV」留档。</li>
+      </ol>
+      <div class="key"><span class="t">一句话记住：</span>名单只导一次；之后每天重复「录成绩 → 结束当日 → 打印」。</div>
+      <div class="tip">
+        <span class="t">不用一次看完</span><br>
+        第一次使用读 <b>第 2—5 章</b>（安装、界面、导入）；
+        比赛期间遇问题查 <b>第 12 章 常见问题</b>；费用口径看 <b>第 12 章</b>。
+      </div>
+    </div>
+    <div>
+      <div class="tip">
+        <span class="t">这份说明书怎么用</span><br>
+        带编号 <b>01—13</b> 的是章节，页面上的截图都来自软件的真实界面
+        （演示用的是一份 257 人的测试名单）。<br><br>
+        每天开工前照着 <b>第 12 章「每日收工清单」</b> 走一遍，基本上就不会漏事。
+      </div>
+      <div class="toc">
+        <span><b>02</b> 安装与启动</span>
+        <span><b>03</b> 界面总览</span>
+        <span><b>04</b> 导入名单</span>
+        <span><b>05</b> 导入后的两项检查</span>
+        <span><b>06</b> 看懂住宿分配页</span>
+        <span><b>07</b> 调房与锁定室友</span>
+        <span><b>08</b> 选手标记</span>
+        <span><b>09</b> 比赛赛程与首轮对阵</span>
+        <span><b>10</b> 录入比分与计分规则</span>
+        <span><b>11</b> 每天收尾</span>
+        <span><b>12</b> 打印、导出与备份</span>
+        <span><b>13</b> 常见问题与费用口径</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 02 ============ -->
+<section class="page">
+  <div class="ph"><span class="no">02</span><h2>安装与启动</h2><span class="tail">使用说明</span></div>
+  <div class="two">
+    <div>
+      <h3 class="sec">安装（只做一次）</h3>
+      <ol class="steps">
+        <li>把安装包 <code>网球赛事住宿分配系统_安装程序_v1.0.0.exe</code> 复制到本机任意位置（U 盘也可）。</li>
+        <li><b>双击</b>运行。安装过程全自动，<b>不需要管理员密码</b>，大约 10 秒完成。</li>
+        <li>安装结束后程序会自动打开，并且<b>桌面上会出现「网球住宿分配」图标</b>。</li>
+      </ol>
+      <div class="tip">
+        <span class="t">以后怎么打开</span><br>
+        双击桌面图标，或开始菜单搜索「网球住宿分配」。<br>
+        首次启动会弹出欢迎框，点「打开使用说明」即可回到本文档。
+      </div>
+      <h3 class="sec">需要卸载时（三种方式任选）</h3>
+      <p class="mini" style="margin:0">
+        ① <b>设置 → 应用 → 已安装的应用</b>，找到「<b>网球赛事住宿分配系统 1.0.0</b>」→ 卸载；<br>
+        ② 开始菜单搜索「<b>网球住宿分配</b>」→ 右键 → 卸载；<br>
+        ③ 桌面图标右键 → 打开文件所在位置 → 运行 <code>Uninstall 网球赛事住宿分配系统.exe</code>。<br>
+        卸载程序在安装时<b>已自动装好</b>，不需要额外准备工具；
+        <b>卸载不会删除已导入的名单和进度</b>，重新安装后数据仍在。
+      </p>
+    </div>
+    <div>
+      <h3 class="sec">运行环境</h3>
+      <table>
+        <tr><th style="width:30%">项目</th><th>要求</th></tr>
+        <tr><td>操作系统</td><td>Windows 10 / 11（64 位）</td></tr>
+        <tr><td>网络</td><td><b>不需要联网</b>，断网、内网都能正常使用</td></tr>
+        <tr><td>数据存放</td><td>只保存在本机，不上传任何服务器</td></tr>
+        <tr><td>屏幕</td><td>建议 1366×768 以上，窗口可最大化</td></tr>
+        <tr><td>打印机</td><td>可选。需要打印分配表时接任意打印机</td></tr>
+      </table>
+      <div class="warn">
+        <span class="t">注意事项</span><br>
+        · 安装包请从赛事负责人处获取，不要使用来源不明的副本。<br>
+        · 卸载不会删除数据，重新安装后原有名单和进度仍在。<br>
+        · 若杀毒软件提示拦截，选择「允许运行」即可。
+      </div>
+      <h3 class="sec">常用快捷键</h3>
+      <table>
+        <tr><td style="width:32%"><code>F1</code></td><td>打开本文档</td></tr>
+        <tr><td><code>Ctrl</code>+<code>+</code> / <code>-</code></td><td>放大 / 缩小界面</td></tr>
+        <tr><td><code>Ctrl</code>+<code>0</code></td><td>恢复默认大小</td></tr>
+        <tr><td><code>F11</code></td><td>全屏显示 / 退出全屏</td></tr>
+        <tr><td><code>Ctrl</code>+<code>R</code></td><td>重新载入页面（数据不会丢）</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 03 ============ -->
+<section class="page">
+  <div class="ph"><span class="no">03</span><h2>界面总览</h2><span class="tail">使用说明</span></div>
+  <div class="row">
+    <div class="col" style="flex:1.5">
+      <figure class="avoid shot-zoom">
+        <img src="{{IMG:03-住宿分配-总览.png}}" alt="住宿分配主界面">
+        <figcaption>主界面「住宿分配」页 —— 操作集中在页头按钮、筛选栏和房间卡片三处</figcaption>
+      </figure>
+    </div>
+    <div class="col">
+      <table>
+        <tr><th style="width:26%">区域</th><th>作用</th></tr>
+        <tr><td><b>页头按钮</b></td><td>导入名单、选手标记、打印、导出、备份、清空数据</td></tr>
+        <tr><td><b>红 / 紫按钮</b></td><td>「补全性别」「双打待处理」——出现说明<b>需要人工确认</b>，处理完自动消失</td></tr>
+        <tr><td><b>视图切换</b></td><td>右上角「住宿分配 / 比赛赛程」</td></tr>
+        <tr><td><b>日期标签</b></td><td>10-02 报到 … 10-07 决赛，点标签查看某天的房间</td></tr>
+        <tr><td><b>房间卡片</b></td><td>房号可点击修改；卡片上直接显示状态标签</td></tr>
+      </table>
+      <div class="tip">
+        <span class="t">页头右上角的「进度已保存 22:08:56」</span><br>
+        它是每次操作后自动落盘的凭证。<b>每次操作后瞄一眼时间戳有没有变</b>，
+        变了就说明已经存好，可以直接关窗口，不会丢数据。
+      </div>
+      <div class="tip">
+        <span class="t">窗口太小看不清？</span><br>
+        顶菜单「视图 → 放大 / 缩小」，或按 <code>Ctrl</code>+<code>+</code> / <code>-</code>；按 <code>F11</code> 全屏。
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 04 ============ -->
+<section class="page">
+  <div class="ph"><span class="no">04</span><h2>第一步：导入选手名单</h2><span class="tail">使用说明</span></div>
+  <div class="row">
+    <div class="col" style="flex:1.15">
+      <figure class="avoid">
+        <img src="{{IMG:01-首次打开-空看板.png}}" alt="空看板">
+        <figcaption>首次打开时是空看板，必须先导入名单才能使用</figcaption>
+      </figure>
+      <div class="tip" style="margin-top:3mm">
+        <span class="t">名单文件格式</span><br>
+        支持 <code>.xls</code> 与 <code>.xlsx</code>，可直接使用组委会下发的原始表格。
+        一个工作簿里可以有多个工作表（单打 / 双打 / 安慰赛），系统会<b>全部读取</b>。
+        表头须包含「姓名」「证件号」两列，其余列（生日、电话、性别、队伍名、项目名称）有则更好。
+      </div>
+    </div>
+    <div class="col">
+      <ol class="steps">
+        <li>点页头 <b>「导入名单(.xls)」</b>。</li>
+        <li>在文件对话框里选中选手信息表，确认。</li>
+        <li>约 1 秒后弹出结果提示，逐条读完再关闭。</li>
+      </ol>
+      <h3 class="sec">导入结果提示会告诉你什么</h3>
+      <table>
+        <tr><th style="width:38%">提示内容</th><th>含义与处理</th></tr>
+        <tr><td>成功导入 N 名选手</td><td>与报名表核对，不一致要查名单</td></tr>
+        <tr><td>以下表格为空</td><td>安慰赛表本来就是空的，可忽略</td></tr>
+        <tr><td>N 名选手性别为空</td><td><b>必须处理</b>，见下一章</td></tr>
+        <tr><td>N 个双打队伍人数异常</td><td>需人工确认搭档，见下一章</td></tr>
+        <tr><td>N 个重名</td><td>同组重名会显示身份证后四位区分，无需处理</td></tr>
+      </table>
+      <div class="warn">
+        <span class="t">导入前请先确认</span><br>
+        如果窗口里已有旧数据（例如上一站赛事），请先点页头 <b>「清空数据」</b> 再导入，
+        否则新旧名单会混在一起。
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 05 ============ -->
+<section class="page">
+  <div class="ph"><span class="no">05</span><h2>导入后必做的两项人工确认</h2><span class="tail">使用说明</span></div>
+  <div class="two">
+    <div>
+      <h3 class="sec">① 补全性别（紫色按钮）</h3>
+      <figure class="avoid"><img src="{{IMG:02-补全性别弹窗.png}}" alt="补全性别弹窗"></figure>
+      <p class="mini" style="margin-top:2.5mm">
+        名单里「性别」列为空的选手会在这里列出。住宿分组完全依赖性别（同年龄组 + 同性别才能拼房），
+        所以务必逐人选择。临时选不出可点「稍后处理」，页头紫色按钮会一直留着提醒。
+      </p>
+    </div>
+    <div>
+      <h3 class="sec">② 处理双打搭档（红色按钮）</h3>
+      <figure class="avoid"><img src="{{IMG:09-双打待处理弹窗.png}}" alt="双打待处理弹窗"></figure>
+      <p class="mini" style="margin-top:2.5mm">
+        表格里同一支队伍人数不是 2 人（1 人或 3 人）时，系统不敢自动组队，会列在这里。
+        为每人选择搭档后点「确定」，或点「取消双打」让他不参加双打。也可以先改多人再点「全部确定」。
+        暂时不处理也不影响住宿，他们会以「待定」身份参赛。
+      </p>
+    </div>
+  </div>
+  <div class="key" style="margin-top:3mm">
+    <span class="t">两个按钮都消失了，才算名单真正导入完成。</span>
+    页头不再有紫色 / 红色按钮时，就可以进入下面「调房 → 录成绩」的日常流程了。
+  </div>
+</section>
+
+<!-- ============ 06 ============ -->
+<section class="page">
+  <div class="ph"><span class="no">06</span><h2>看懂「住宿分配」页</h2><span class="tail">使用说明</span></div>
+  <div class="row" style="margin-bottom:3.5mm">
+    <div class="col" style="flex:1.55">
+      <figure class="avoid shot-zoom"><img src="{{IMG:04-统计栏.png}}" alt="统计栏"></figure>
+      <figcaption>顶部统计栏：一眼看清当天的房间与费用</figcaption>
+    </div>
+    <div class="col">
+      <table>
+        <tr><th style="width:34%">指标</th><th>怎么看</th></tr>
+        <tr><td>在住球员</td><td>当天需要住房的人数</td></tr>
+        <tr><td>已配对房间</td><td>已住满 2 人的房</td></tr>
+        <tr><td>落单/空位</td><td><b>大于 0 要留意</b>：本组人数为奇数时必然出现</td></tr>
+        <tr><td>家长单间</td><td>600 元/间·天，球员淘汰后自动取消</td></tr>
+        <tr><td>付费续住房</td><td>800 元/间·天，单人独占</td></tr>
+        <tr><td>累计费用</td><td>截至当前日期的合计金额</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="row">
+    <div class="col" style="flex:1.05">
+      <figure class="avoid shot-zoom"><img src="{{IMG:05-房间卡片.png}}" alt="房间卡片"></figure>
+      <figcaption>房间卡片：房号可直接点击修改</figcaption>
+    </div>
+    <div class="col" style="flex:1.35">
+      <h3 class="sec">房间卡片上的信息</h3>
+      <ul>
+        <li><b>房号</b>（如 R001）：<b>点一下就能改</b>，改成酒店真实房号后卡片会自动排序。</li>
+        <li><b>状态标签</b>：<span class="badge">正常</span>两人同住；
+            <span class="badge">落单</span>只有 1 人；<span class="badge">空房</span>无人；
+            <span class="badge b2">家长单间</span> <span class="badge b3">付费续住</span>。</li>
+        <li><b>球员标签</b>：姓名旁的「双打」表示他还参加双打；「锁定室友」表示两人已固定同房。</li>
+        <li><b>身份证后四位</b>默认隐藏为 <code>••••</code>，<b>点击才显示</b>，用于核对重名。</li>
+        <li>右侧栏五张卡片（费用统计 / 待拼房落单 / 已淘汰球员 / 安慰赛资格 / 规则说明）是每天结算和交班时最常用的地方。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 07 ============ -->
+<section class="page">
+  <div class="ph"><span class="no">07</span><h2>调房、换房与锁定室友</h2><span class="tail">使用说明</span></div>
+  <figure class="avoid" style="margin-bottom:3.5mm">
+    <img src="{{IMG:07-工具栏-调房按钮.png}}" alt="工具栏">
+    <figcaption>住宿分配页的筛选与操作工具栏 —— 拖拽球员即可调房</figcaption>
+  </figure>
+  <div class="two">
+    <div>
+      <h3 class="sec">用鼠标拖拽调整房间</h3>
+      <table>
+        <tr><th style="width:42%">操作</th><th>结果</th></tr>
+        <tr><td>把球员拖到<b>另一个球员身上</b></td><td>两人住进同一间房（原房腾出），并询问是否锁定室友</td></tr>
+        <tr><td>拖到<b>有空床的房间</b></td><td>直接搬入该房</td></tr>
+        <tr><td>拖到<b>已满的房间</b></td><td>自动与房内一人<b>互换</b>房间</td></tr>
+        <tr><td>拖到<b>不同组别 / 不同性别</b>的人身上</td><td>被拦截并提示规则，不会产生跨组混住</td></tr>
+        <tr><td>拖到<b>家长单间</b></td><td>被拦截（家长单间是独立房间）</td></tr>
+      </table>
+    </div>
+    <div>
+      <h3 class="sec">锁定室友（重要）</h3>
+      <p>两名球员若要在整个赛事期间<b>固定同房</b>，就把他们锁定为室友：</p>
+      <ul>
+        <li>拖拽调整后系统会主动询问「是否锁定室友」；</li>
+        <li>也可以<b>点击球员名框</b>，在浮层里选择锁定对象。</li>
+      </ul>
+      <div class="key">
+        <span class="t">锁定的作用</span><br>
+        锁定后系统每天自动安排两人同房；<b>任一方被淘汰或被调走，锁定自动解除</b>，
+        不会出现「搭档走了、另一个人被硬凑给别人」的错乱。
+      </div>
+      <div class="tip">
+        <span class="t">落单球员怎么处理</span><br>
+        同组人数为奇数时必然有 1 人落单。落单球员<b>不会</b>被塞进其他组，
+        通常保留单间（按普通房计费），等他所在组有变动后自然配对。需要机动房时点工具栏「添加房间」。
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 08 ============ -->
+<section class="page">
+  <div class="ph"><span class="no">08</span><h2>选手标记：四种特殊身份的勾选</h2><span class="tail">使用说明</span></div>
+  <div class="row" style="margin-bottom:3.5mm">
+    <div class="col" style="flex:1">
+      <figure class="avoid">
+        <img src="{{IMG:08-选手标记弹窗.png}}" alt="选手标记">
+        <figcaption>页头「选手标记」—— 搜索姓名后逐项勾选，勾选立即生效</figcaption>
+      </figure>
+    </div>
+    <div class="col" style="flex:1.1">
+      <div class="tip">
+        <span class="t">也可以直接点球员</span><br>
+        在看板上<b>点击球员名框</b>会弹出同样的小浮层，只改一个人时这样更快。
+      </div>
+      <div class="warn">
+        <span class="t">安慰赛不是随便报的</span><br>
+        只有<b>单打第一轮输球</b>的选手才有资格；第一轮轮空晋级后输球、或第一轮获胜的选手都没有资格，
+        复选框会变灰。这正是赛事规程的要求，无需人工判断。
+      </div>
+    </div>
+  </div>
+  <table>
+    <tr>
+      <th style="width:14%">标记</th><th style="width:30%">含义</th><th style="width:19%">费用</th><th>自动变化</th>
+    </tr>
+    <tr>
+      <td><b>家长单间</b></td>
+      <td>为随行家长单独开一间房，该球员搬离原房间</td>
+      <td>600 元 / 间 · 天</td>
+      <td>球员被淘汰后<b>自动取消</b>，费用同步回落</td>
+    </tr>
+    <tr>
+      <td><b>双打</b></td>
+      <td>报名双打并选择搭档（必须同一双打项目）</td>
+      <td>不影响费用</td>
+      <td>住房资格改按「单打或双打任一存活」判断</td>
+    </tr>
+    <tr>
+      <td><b>安慰赛</b></td>
+      <td>报名安慰赛。<b>仅「单打第一轮失利」的选手可报</b></td>
+      <td>不影响费用</td>
+      <td>资格由第一轮比分自动判定，改比分则资格自动失效</td>
+    </tr>
+    <tr>
+      <td><b>付费续住</b></td>
+      <td>单打双打全部淘汰后仍要继续住的球员</td>
+      <td>800 元 / 间 · 天，<b>单人独占不拼房</b></td>
+      <td>取消勾选次日即退房，费用回落</td>
+    </tr>
+  </table>
+</section>
+
+<!-- ============ 09 ============ -->
+<section class="page">
+  <div class="ph"><span class="no">09</span><h2>「比赛赛程」页与首轮对阵录入</h2><span class="tail">使用说明</span></div>
+  <div class="row">
+    <div class="col" style="flex:1.3">
+      <figure class="avoid">
+        <img src="{{IMG:10-比赛赛程-单打签表.png}}" alt="比赛赛程">
+        <figcaption>签表里点为绿色✓的是胜方，灰字「待定」是还没出结果的位置</figcaption>
+      </figure>
+    </div>
+    <div class="col">
+      <h3 class="sec">首轮对阵来自线下抽签</h3>
+      <p>点首轮场次右上角的 <b>✎</b>，在搜索框里输入姓名即可实时筛选，点选即可；
+        留空表示该位为<b>轮空</b>，其对手自动晋级。</p>
+      <figure class="avoid"><img src="{{IMG:12-首轮对阵录入弹窗.png}}" alt="录入首轮对阵"></figure>
+      <p class="mini" style="margin-top:2.5mm">
+        系统会自动阻止同一名球员出现在两场对阵中；修改某场后只重算该场及其后续轮次，其他场次结果保留。
+      </p>
+    </div>
+  </div>
+  <div class="tip" style="margin-top:3mm">
+    <span class="t">顶部信息栏</span>会显示「比赛日期」「住宿已生成至」「签位」「参赛人数」「已完成场次」
+    以及当天的计分局数；右侧按钮就是每天收尾时要点的那一个（下一章）。
+  </div>
+</section>
+
+<!-- ============ 10 ============ -->
+<section class="page">
+  <div class="ph"><span class="no">10</span><h2>录入比分与计分规则</h2><span class="tail">使用说明</span></div>
+  <div class="row">
+    <div class="col" style="flex:1.2">
+      <figure class="avoid">
+        <img src="{{IMG:11-比分录入弹窗.png}}" alt="录入比分">
+        <figcaption>点击任意一场比赛即可录入比分</figcaption>
+      </figure>
+    </div>
+    <div class="col">
+      <h3 class="sec">系统会自动校验，填错会拦下来</h3>
+      <table>
+        <tr><th style="width:38%">项目</th><th>合法盘分</th></tr>
+        <tr><td>橙球 / 绿球（4 局）</td><td>4-0、4-1、4-2、5-3、5-4</td></tr>
+        <tr><td>标球 / U12（6 局）</td><td>6-0、6-1、6-2、6-3、6-4、7-5、7-6</td></tr>
+        <tr><td>平局决胜（抢七）</td><td>盘分打成 <b>6:6</b>（4 局制为 4:4）后自动出现抢七输入行，<b>必填</b>，先到 7 分且净胜 2 分</td></tr>
+        <tr><td>赛制</td><td>默认为「一盘决胜」；也可切换为「三盘两胜」，此时必须填满 2 盘</td></tr>
+        <tr><td>退赛 / 弃权</td><td>勾选「一方退赛/弃权」后选择胜方，签表显示 <b>W/O</b></td></tr>
+      </table>
+      <div class="key">
+        <span class="t">录入顺序没有限制</span><br>
+        可以先录任意场次。只有「上一轮结果还没出」的位置才会显示「双方尚未确定」而无法录入。
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 11 ============ -->
+<section class="page">
+  <div class="ph"><span class="no">11</span><h2>每天收尾：结束当日比赛，自动生成次日住宿</h2><span class="tail">使用说明</span></div>
+  <div class="row" style="margin-bottom:3.5mm">
+    <div class="col">
+      <figure class="avoid"><img src="{{IMG:13-比赛日期推进.png}}" alt="结束当日比赛"></figure>
+      <figcaption>赛程页顶部：比赛日期 + 结束当日按钮</figcaption>
+    </div>
+    <div class="col">
+      <figure class="avoid"><img src="{{IMG:14-历史日锁定.png}}" alt="历史日锁定"></figure>
+      <figcaption>已结束的日期会被「锁定」为历史记录</figcaption>
+    </div>
+    <div class="col">
+      <figure class="avoid"><img src="{{IMG:16-住宿待生成日.png}}" alt="待生成"></figure>
+      <figcaption>未到生成日会显示虚线提示</figcaption>
+    </div>
+  </div>
+  <div class="row">
+    <div class="col" style="flex:1.1">
+      <ol class="steps">
+        <li>当天全部比赛录入完毕。</li>
+        <li>点赛程页顶部按钮 <b>「结束 10-02 比赛并生成 10-03 住宿」</b>。</li>
+        <li>系统立刻：判定淘汰 → 生成次日房间 → 自动跳到次日。</li>
+      </ol>
+      <div class="tip">
+        <span class="t">为什么进度看起来「跳」了</span><br>
+        按钮的日期是<b>当前的比赛日</b>，跟你在住宿页浏览的是哪一天无关；
+        已结束的日期会被自动锁定，避免被后续重算改写。
+      </div>
+    </div>
+    <div class="col">
+      <div class="key">
+        <span class="t">淘汰与退房规则</span><br>
+        住房资格 = <b>单打或双打任一项目未淘汰</b>。<br>
+        被淘汰的球员<b>当天仍然住</b>，<b>次日起退房</b>；两个项目都淘汰了才退房。<br>
+        想让淘汰的球员继续住，就在「选手标记」里勾「付费续住」。
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 12 ============ -->
+<section class="page">
+  <div class="ph"><span class="no">12</span><h2>打印、导出与备份</h2><span class="tail">使用说明</span></div>
+  <div class="two">
+    <div>
+      <table>
+        <tr><th style="width:26%">按钮</th><th>用途</th></tr>
+        <tr><td><b>打印分配表</b></td><td>调出系统打印窗口，自动隐藏工具栏和侧栏，按<b>双列</b>房间排版，含日期与打印时间。交给酒店前台用。</td></tr>
+        <tr><td><b>导出 CSV</b></td><td>导出当天全部房间明细（含状态列），可用 Excel 打开、做统计或留存，中文不乱码。</td></tr>
+        <tr><td><b>备份进度</b></td><td>把「名单 + 赛程 + 分房 + 标记」整体存成一个 JSON 文件。<b>建议每天收工前点一次。</b></td></tr>
+        <tr><td><b>恢复进度</b></td><td>选择之前备份的 JSON，一键还原到当时的完整状态。</td></tr>
+        <tr><td><b>清空数据</b></td><td>清空本机全部记录，用于开始一站新的比赛。<b>清空前请先备份。</b></td></tr>
+      </table>
+      <div class="tip">
+        <span class="t">导出文件存到哪</span><br>
+        点导出后会弹出系统「另存为」窗口，默认位置是本机<b>「下载」文件夹</b>。
+        保存完成后程序会问「是否打开所在文件夹」，点一下就能找到文件。
+      </div>
+    </div>
+    <div>
+      <h3 class="sec">备份策略（强烈建议）</h3>
+      <ol class="steps">
+        <li>每天比赛结束后点 <b>「备份进度」</b>，文件名建议带日期，例如 <code>住宿进度_10-03.json</code>。</li>
+        <li>把 JSON 复制到 U 盘或网盘一份。</li>
+        <li>换电脑时：先导入名单，再点「恢复进度」选中 JSON 即可。</li>
+      </ol>
+      <div class="warn">
+        <span class="t">数据只存在这一台电脑上</span><br>
+        程序把数据保存在本机的用户目录里，<b>换一台电脑就打不开原来的进度</b>。
+        要迁移只能靠「备份进度 / 恢复进度」。
+        <br><br>
+        因此：<b>不要随意卸载、重装系统或换电脑，除非已经导出 JSON 备份。</b>
+      </div>
+      <div class="tip">
+        <span class="t">想确认数据是否已保存？</span><br>
+        看页头右上角的「进度已保存 时:分:秒」，每次操作后时间戳都会刷新。
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 13 ============ -->
+<section class="page">
+  <div class="ph"><span class="no">13</span><h2>常见问题 · 费用口径 · 每日清单</h2><span class="tail">使用说明</span></div>
+  <div class="two">
+    <div>
+      <h3 class="sec">常见问题</h3>
+      <table>
+        <tr><th style="width:40%">现象</th><th>原因与处理</th></tr>
+        <tr><td>打开后是空的</td><td>还没导入名单，点页头「导入名单(.xls)」</td></tr>
+        <tr><td>提示「表格解析组件未能加载」</td><td>安装目录缺少组件文件，重新运行安装程序修复安装</td></tr>
+        <tr><td>提示「未识别到有效球员数据」</td><td>表格格式不符：表头必须含「姓名」「证件号」两列</td></tr>
+        <tr><td>页头一直有红 / 紫按钮</td><td>有双打搭档或性别待确认，点开处理完就会消失</td></tr>
+        <tr><td>某球员今天还在、明天不见了</td><td>他被淘汰且没有双打项目，属于正常的次日退房</td></tr>
+        <tr><td>想让他淘汰后继续住</td><td>在「选手标记」里勾「付费续住」（800 元/间·天）</td></tr>
+        <tr><td>拖不动某个球员</td><td>家长单间的球员不能拖动；跨组别 / 跨性别也会被拦截</td></tr>
+        <tr><td>点「重跑今日拼房」被拒</td><td>该日期已锁定为历史记录，需先「解除锁定」</td></tr>
+        <tr><td>比分保存后提示不合规</td><td>按弹窗提示调整：局数不符、缺抢七、三盘两胜缺第 3 盘等</td></tr>
+        <tr><td>打印出来排版怪</td><td>请在「住宿分配」页点打印；打印预览里纸张选 <b>A4 横向</b></td></tr>
+        <tr><td>换了台电脑数据不见了</td><td>数据存在本机，需用「备份进度 / 恢复进度」迁移</td></tr>
+      </table>
+    </div>
+    <div>
+      <h3 class="sec">费用口径速查</h3>
+      <table>
+        <tr><th style="width:44%">项目</th><th>标准</th></tr>
+        <tr><td>普通房（2 人拼房）</td><td>不单独计费，含在赛会住宿里</td></tr>
+        <tr><td>家长单间</td><td><b>600 元 / 间 · 天</b></td></tr>
+        <tr><td>失去资格后留宿</td><td><b>800 元 / 间 · 天</b>，<b>单人独占，不再拼房</b></td></tr>
+        <tr><td>落单球员</td><td>不额外收费，等分组变动后自然配对</td></tr>
+      </table>
+      <div class="key">
+        <span class="t">费用怎么算出来的</span><br>
+        系统按「间 × 天」累计：家长单间从勾选那天起算，球员淘汰或取消勾选当天结束；
+        付费续住按勾选之后的实际天数累计。右侧栏「费用统计」随时可查。
+      </div>
+
+      <h3 class="sec">每日收工清单（照着做不会错）</h3>
+      <table>
+        <tr><td style="width:7%" class="c">☐</td><td>当天比分是否全部录完</td></tr>
+        <tr><td class="c">☐</td><td>点「结束当日比赛」，确认次日住宿已生成</td></tr>
+        <tr><td class="c">☐</td><td>核对统计栏：在住人数、落单数是否合理</td></tr>
+        <tr><td class="c">☐</td><td>点「打印分配表」交给酒店前台</td></tr>
+        <tr><td class="c">☐</td><td>点「备份进度」，把 JSON 存到 U 盘或网盘</td></tr>
+      </table>
+      <p class="mini" style="margin-top:2.5mm">
+        遇到本说明未覆盖的情况，先点「备份进度」把当前状态存下来再处理，必要时可一键还原。
+      </p>
+    </div>
+  </div>
+</section>
+
+</body>
+</html>

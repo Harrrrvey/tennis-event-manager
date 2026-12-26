@@ -1,0 +1,81 @@
+{
+  "name": "tennis-event-manager-desktop",
+  "version": "1.0.0",
+  "description": "Tennis Event Manager - local-first tournament and accommodation desktop application",
+  "main": "main.js",
+  "author": "赛事组委会",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "build:icon": "node tools/make-icon.js",
+    "shoot": "electron tools/shoot.js",
+    "build:manual": "electron tools/make-manual.js",
+    "dist": "electron-builder --win --x64"
+  },
+  "devDependencies": {
+    "electron": "^44.0.0",
+    "electron-builder": "^26.15.3"
+  },
+  "build": {
+    "appId": "cn.cts2000.tennis.housing",
+    "productName": "网球赛事住宿分配系统",
+    "copyright": "Copyright © 2026 赛事组委会",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "app/**/*",
+      "!**/*.md",
+      "!**/测试*",
+      "!**/*_test*",
+      "!**/*.xlsx",
+      "!**/*.xls"
+    ],
+    "extraResources": [
+      {
+        "from": "extra",
+        "to": ".",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "build",
+        "to": ".",
+        "filter": [
+          "icon.ico"
+        ]
+      }
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "artifactName": "网球赛事住宿分配系统_安装程序_v${version}.exe"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "网球住宿分配",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "installerLanguages": [
+        "zh_CN"
+      ],
+      "language": "2052",
+      "unicode": true
+    }
+  }
+}
